@@ -1,0 +1,64 @@
+name: CAPITAL KING Staging Validation and Deployment
+
+on:
+  pull_request:
+    branches:
+      - capital-king-small-business-mvp
+    paths:
+      - "app/**"
+      - "wrangler.jsonc"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capital-king-staging
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate static app and Wrangler configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Validate application files and staging target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s app/index.html
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+          if (config.name !== 'makhosini-eng21') throw new Error('Unexpected production Worker name');
+          if (config.env?.staging?.name !== 'makhosini-eng21-staging') throw new Error('Staging Worker name is missing or incorrect');
+          if (config.env?.staging?.assets?.directory !== './app') throw new Error('Staging assets directory is missing or incorrect');
+          console.log('Static app and isolated staging target validated.');
+          NODE
+
+  deploy-staging:
+    name: Manually deploy isolated staging Worker
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/capital-king-small-business-mvp'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Verify staging configuration without deploying
+        run: npx --yes wrangler@4.50.0 deploy --env staging --dry-run
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_STAGING_ACCOUNT_ID }}
+
+      - name: Deploy staging Worker only
+        run: npx --yes wrangler@4.50.0 deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_STAGING_ACCOUNT_ID }}

@@ -1,12 +1,6 @@
-name: Deploy CAPITAL KING Service Desk to Cloudflare Workers
+name: Deploy CAPITAL KING to Production
 
 on:
-  push:
-    branches:
-      - capital-king-small-business-mvp
-    paths:
-      - "app/**"
-      - "wrangler.jsonc"
   workflow_dispatch:
 
 permissions:
@@ -14,20 +8,21 @@ permissions:
 
 concurrency:
   group: cloudflare-worker-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy static Service Desk Worker
+    if: github.ref == 'refs/heads/capital-king-small-business-mvp'
+    name: Manually approved production deployment
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
-      - name: Deploy to Cloudflare
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+      - name: Deploy production Worker
+        run: npx --yes wrangler@4.50.0 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
