@@ -12,11 +12,12 @@
 
 Before enabling deployment workflows:
 
-1. Add repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Use a narrowly scoped Cloudflare API token with Workers Scripts edit permissions for the intended account. Do not paste secret values into issues, pull requests, or chat.
-2. Create a GitHub Actions environment named `staging`. Add the same deployment secrets there if using environment-scoped secrets.
-3. Create a GitHub Actions environment named `production` and configure required reviewers / deployment protection before any production run.
-4. Protect `capital-king-small-business-mvp`: require pull requests, require the staging validation check, and disallow force pushes and branch deletion.
-5. Confirm the Cloudflare staging Worker name and account before the first staging deployment.
+1. Create a GitHub Actions environment named `staging` and add environment-scoped secrets `CLOUDFLARE_STAGING_API_TOKEN` and `CLOUDFLARE_STAGING_ACCOUNT_ID`. Use a narrowly scoped Cloudflare API token with Workers Scripts edit permissions for the staging account/Worker only.
+2. Create a GitHub Actions environment named `production` and configure required reviewers / deployment protection before any production run. Keep production credentials scoped to this environment.
+3. Protect `capital-king-small-business-mvp`: require pull requests, require the staging validation check, and disallow force pushes and branch deletion.
+4. Configure the `staging` environment with required reviewers if staging deployments should require human approval.
+5. Confirm the Cloudflare staging account ID and Worker name before the first staging deployment. The staging workflow performs a Wrangler dry-run before deployment.
+6. Do not reuse production credentials in the staging environment. Do not paste secret values into issues, pull requests, or chat.
 
 ## Current application scope
 
@@ -24,4 +25,4 @@ The Service Desk is a static browser prototype. It stores data in browser local 
 
 ## Release rule
 
-A successful staging deployment is not authorization to deploy production. Production requires a separate explicit approval after staging acceptance, security review, and backup/rollback verification.
+A successful staging deployment is not authorization to deploy production. Production requires staging acceptance, security review, backup/rollback verification, and explicit release authorization.
