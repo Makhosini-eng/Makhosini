@@ -4,5 +4,13 @@
   "compatibility_date": "2026-11-23",
   "assets": {
     "directory": "./app"
+  },
+  "env": {
+    "staging": {
+      "name": "makhosini-eng21-staging",
+      "assets": {
+        "directory": "./app"
+      }
+    }
   }
 }
