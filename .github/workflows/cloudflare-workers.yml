@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/capital-king-small-business-mvp'
     name: Manually approved production deployment
     runs-on: ubuntu-latest
     environment: production
