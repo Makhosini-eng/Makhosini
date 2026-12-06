@@ -17,5 +17,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx playwright install --with-deps chromium
+      - run: npx wrangler deploy --dry-run --outdir=.wrangler-dry-run\n      - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
