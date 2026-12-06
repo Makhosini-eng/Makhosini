@@ -24,6 +24,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - name: Reject non-production refs
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/capital-king-small-business-mvp" ]]; then
+            echo "::error::Deployment is permitted only from capital-king-small-business-mvp."
+            exit 1
+          fi
+
       - name: Check out source
         uses: actions/checkout@v4
 
