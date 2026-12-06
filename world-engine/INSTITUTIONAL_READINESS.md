@@ -148,3 +148,33 @@ These limitations remain visible in status reports until closed with evidence.
 8. Build the institutional evidence room continuously, not retrospectively.
 
 **Operating rule:** build → test → measure → secure → document → release only with approval. Never describe a feature as implemented, tested, deployed or verified unless the corresponding evidence exists.
+
+
+## 11. Founder-independence and multi-organisation acceptance tests
+
+These are mandatory demonstrations, not aspirational statements.
+
+### Founder-independence test
+A trained operator who is not the founder must be able to:
+- provision a test organisation and its authorised users from written instructions;
+- configure and run the core workflow without founder-only credentials or undocumented intervention;
+- diagnose a seeded routine failure using the runbook and monitoring;
+- export the organisation's records and restore a backup in a test environment;
+- escalate an incident using the documented ownership and support process.
+
+Record operator identity/role, procedure version, elapsed time, intervention required, defects and evidence. The test fails if founder-only knowledge, credentials or manual database edits are needed.
+
+### Multi-organisation isolation test
+Create at least two synthetic organisations with separate users and records. Test positive access within each organisation and negative access across organisations for every read, write, search, export, attachment and administrative path. Include direct API/object-ID manipulation and role-escalation attempts. The test passes only when cross-tenant access is denied server-side and the denial is logged without leaking record contents.
+
+### Permission and audit test
+For each role, maintain an explicit permission matrix. Exercise allowed and denied actions. Every consequential state change must produce an append-only event with actor, organisation, action, target, timestamp, outcome, approval reference where required and correlation identifier. Verify ordinary users cannot edit or erase audit history.
+
+### IP ownership test
+Maintain an asset-level IP register covering source code, documentation, designs, brands, datasets, model prompts/evaluations and other material assets. For each asset record creator, creation date, origin, repository/location, applicable third-party/open-source licence, assignment or licence evidence, restrictions and unresolved claims. No asset may be represented as exclusively owned until chain-of-title evidence is reviewed.
+
+### Customer-outcome proof test
+For each pilot, retain the agreed problem statement, baseline, metric definition, customer acceptance criteria, delivery record, post-use measurement, customer confirmation and payment/reconciliation evidence. Separate synthetic tests, estimates, unpaid pilots and verified paid deployments in all reporting.
+
+### Due-diligence claim rule
+Every material claim in sales, investor or acquisition materials must point to a dated evidence item, its owner, scope and verification status. Unsupported claims are removed or explicitly labelled as hypotheses. Independent reviewers must be able to reproduce material test results from the documented environment and version.
