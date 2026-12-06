@@ -9,12 +9,15 @@
 ## Manual smoke tests still required
 1. Open `world-engine/index.html` in a modern browser; confirm dashboard loads without external network access.
 2. Capture a fictional opportunity and confirm counters and pipeline update.
-3. Change opportunity status and refresh; confirm persistence.
-4. Create an initiative linked to an opportunity.
-5. Submit an approval request; approve and reject separate requests.
-6. Add a resource and impact record.
-7. Export JSON and inspect the records.
-8. Reset and confirm all registers are empty.
+3. Attempt initiative creation while the opportunity is New or Validating; confirm the workflow rejects it.
+4. Mark the opportunity Validated; confirm only Validated opportunities appear in the initiative source selector.
+5. Create an initiative and confirm the source opportunity advances to Designed.
+6. Create two initiatives with the same display name, request approval for each, and approve only one; confirm only the initiative linked by its stable ID changes to Approved.
+7. Submit generic approval requests; approve and reject separate requests and confirm decisions are one-way records.
+8. Add a resource and impact record.
+9. Refresh; confirm all registers persist.
+10. Export JSON and inspect the records.
+11. Reset and confirm all registers are empty.
 
 ## Service Desk workflow tests
 1. Open `app/index.html` and load fictional sample data.
