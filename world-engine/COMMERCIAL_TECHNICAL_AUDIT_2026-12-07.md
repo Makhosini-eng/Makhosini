@@ -142,3 +142,17 @@ No test result in this audit is promoted beyond its actual evidence class.
 - The current repository state is not yet an independently operable, revenue-generating platform.
 
 **Next recommended engineering task:** add and verify explicit production-ref guards to the two deployment workflows on this development branch, without running either deployment. The next product-validation task is genuine browser QA. The next commercial task remains the already-approved quotation-template first-sale path.
+
+
+## 10. Safety remediation recorded after the baseline review
+
+On 2026-12-07, both deployment workflow files were updated on this development branch:
+
+- `.github/workflows/pages.yml`
+- `.github/workflows/cloudflare-workers.yml`
+
+Each now begins its deployment job with a shell guard that requires `GITHUB_REF` to equal `refs/heads/capital-king-small-business-mvp`. Any other ref exits with an error before checkout or deployment steps. The exact updated files were fetched again and the guard was confirmed present in both.
+
+**Verification class:** source-level read-back only. No GitHub Actions run was triggered, no deployment was performed, and the guard has not yet been runtime-tested. This change does not alter the live site or Worker because it exists only on the isolated development branch.
+
+The branch protection finding remains open. Workflow guards are not a substitute for repository branch protection, required reviews or restricted deployment-environment approvals.
