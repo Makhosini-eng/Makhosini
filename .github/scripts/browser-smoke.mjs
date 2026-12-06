@@ -105,10 +105,29 @@ test('Service Desk: enquiry to accepted quotation to job; prevent duplicate job'
   await page.locator('#quoteForm button[type="submit"]').click();
   assert.match(await page.locator('#quoteList').textContent(), /Prepared/);
 
-  page.once('dialog', async dialog => { await dialog.accept(); });
-  page.once('dialog', async dialog => { await dialog.accept('QA-ACCEPTANCE-001'); });
-  page.once('dialog', async dialog => { await dialog.accept('QA operator'); });
+  // One dialog listener handles the confirm and the two prompts in sequence.
+  // Registering multiple page.once('dialog') listeners handles the same first
+  // dialog more than once in Playwright, leaving the acceptance prompts open.
+  const acceptancePrompts = ['QA-ACCEPTANCE-001', 'QA operator'];
+  let promptIndex = 0;
+  const handleAcceptanceDialog = async dialog => {
+    if (dialog.type() === 'confirm') {
+      await dialog.accept();
+      return;
+    }
+    if (dialog.type() === 'prompt') {
+      const answer = acceptancePrompts[promptIndex++];
+      assert.ok(answer, 'Unexpected additional acceptance prompt');
+      await dialog.accept(answer);
+      return;
+    }
+    await dialog.dismiss();
+    assert.fail(`Unexpected dialog type during quote acceptance: ${dialog.type()}`);
+  };
+  page.on('dialog', handleAcceptanceDialog);
   await page.locator('[data-quote-accept]').click();
+  page.off('dialog', handleAcceptanceDialog);
+  assert.equal(promptIndex, 2, 'Both acceptance evidence prompts should be handled');
   assert.match(await page.locator('#quoteList').textContent(), /Accepted/);
 
   await page.locator('[data-tab="jobs"]').click();
