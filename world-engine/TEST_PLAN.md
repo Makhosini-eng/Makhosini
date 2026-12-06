@@ -48,3 +48,21 @@ No real browser interaction run, Android device test, automated end-to-end test,
 ## Validation evidence recorded 6 December 2026
 
 The application logic passed a synthetic in-memory interaction harness for opportunity creation, invalid initiative rejection, validated initiative creation, approval, rejection, re-initialization persistence, JSON export contents, and reset. This harness does not replace real-browser testing. Responsive CSS was inspected for the 760px breakpoint, viewport metadata, two-column metric collapse, and single-column main/form layouts. Real browser/mobile viewport testing remains outstanding.
+
+
+## Automated browser QA harness added — 7 December 2026
+
+Added `.github/scripts/browser-smoke.mjs` and the isolated test workflow `.github/workflows/browser-qa.yml`.
+
+The workflow is restricted to pushes and pull requests targeting `capital-king/world-engine-prototype-2026-12`, plus manual test-only dispatch. It has read-only repository permissions and contains no deployment step.
+
+The Playwright suite is designed to verify:
+- World Engine and Service Desk page load at 1440px and 390px widths.
+- No horizontal overflow at those viewports.
+- No uncaught browser page errors.
+- World Engine validation gate, initiative creation, approval and local persistence.
+- Service Desk enquiry, quotation, acceptance, job creation, duplicate-job prevention, payment over-balance rejection, payment record and persistence.
+
+**Current evidence status:** test files have been committed and fetched back from GitHub. No Actions run is visible for this branch yet, and the Playwright suite has not been executed in a real browser by this workflow. Do not report any of these checks as passed until an Actions run provides successful results.
+
+The workflow downloads Playwright and Chromium in GitHub-hosted CI; no local paid service or production environment is required.
