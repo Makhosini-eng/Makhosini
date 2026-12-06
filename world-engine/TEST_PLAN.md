@@ -43,3 +43,8 @@
 
 ## Not yet verified
 No real browser interaction run, Android device test, automated end-to-end test, backend test, penetration test, privacy review, multi-user test, production deployment or customer pilot has been completed. A JavaScript syntax pass is not a substitute for these tests.
+
+
+## Validation evidence recorded 6 December 2026
+
+The application logic passed a synthetic in-memory interaction harness for opportunity creation, invalid initiative rejection, validated initiative creation, approval, rejection, re-initialization persistence, JSON export contents, and reset. This harness does not replace real-browser testing. Responsive CSS was inspected for the 760px breakpoint, viewport metadata, two-column metric collapse, and single-column main/form layouts. Real browser/mobile viewport testing remains outstanding.
