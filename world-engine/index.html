@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102d27">
+<title>CAPITAL KING | World Engine</title>
+<style>
+:root{--bg:#f3f6f3;--panel:#fff;--ink:#17241f;--muted:#66756e;--line:#dce5df;--green:#123c31;--green2:#1d5a47;--gold:#c9a45c;--soft:#eaf1ec;--warn:#fff6e5;--red:#8b3636;--shadow:0 8px 28px rgba(19,48,38,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+header{background:linear-gradient(120deg,#102d27,#1c5140);color:#fff;padding:22px max(18px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;letter-spacing:.12em;font-size:17px}.brand small{display:block;color:#c9d9d0;font-size:10px;letter-spacing:.19em;font-weight:600}.headmeta{font-size:12px;color:#d5e3dc}
+main{max-width:1200px;margin:24px auto;padding:0 16px 50px}.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:18px;flex-wrap:wrap}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--green2);text-transform:uppercase}.intro h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:5px 0}.intro p{margin:0;color:var(--muted);max-width:720px}.status{border:1px solid #cddbd2;background:#fafffb;color:#24503f;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:750}
+.notice{border:1px solid #ead8ac;background:var(--warn);color:#6a511f;border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:16px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.metric{padding:15px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:25px;display:block;margin-top:4px}.metric small{color:var(--muted);font-size:11px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 14px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 13px;white-space:nowrap;font-weight:700;color:#41534b}.tabs button.active{background:var(--green);border-color:var(--green);color:#fff}
+.view{display:none}.view.active{display:block}.layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.45fr);gap:14px}.panel{padding:17px}.panel h2{font-size:18px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:750;color:#53635b;margin:10px 0 5px}input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd7d0;border-radius:9px;background:#fff;color:var(--ink)}textarea{min-height:85px;resize:vertical}
+.btn{border:0;background:var(--green);color:#fff;border-radius:9px;padding:10px 14px;font-weight:750}.btn.secondary{background:#edf3ef;color:#214737;border:1px solid #d5e1d9}.btn.ghost{background:#fff;color:#314c40;border:1px solid var(--line)}.btn.danger{background:#fff4f4;color:var(--red);border:1px solid #edcece}.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d6b76e;outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:11px;padding:12px}.item h3{font-size:14px;margin:0 0 3px}.item p{font-size:12px;color:var(--muted);margin:2px 0}.pill{display:inline-block;border-radius:99px;padding:3px 8px;background:#edf3ef;color:#345344;font-size:10px;font-weight:800}.pill.gold{background:#f6efdf;color:#755a25}.pill.red{background:#f9eaea;color:#8b3636}.empty{border:1px dashed #cbd7d0;border-radius:11px;padding:22px;text-align:center;color:var(--muted);font-size:13px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.small{font-size:11px;color:var(--muted)}.divider{height:1px;background:var(--line);margin:13px 0}.score{font-size:22px;font-weight:850;color:var(--green)}.meter{height:8px;background:#e8eee9;border-radius:99px;overflow:hidden;margin-top:7px}.meter i{display:block;height:100%;background:#2e7457;width:0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.intro{align-items:start}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">CAPITAL KING <small>WORLD ENGINE · PROTOTYPE</small></div><div class="headmeta">Intelligence · Opportunity · Human progress · Accountability</div></header>
+<main>
+<section class="intro"><div><div class="eyebrow">Global intelligence & economic infrastructure</div><h1>Turn real problems into measurable progress.</h1><p>A governed workspace for discovering opportunities, designing useful responses, tracking economic and human outcomes, and keeping consequential actions under human control.</p></div><span class="status">LOCAL SANDBOX · NO LIVE INTEGRATIONS</span></section>
+<div class="notice"><strong>Prototype boundary:</strong> data stays in this browser. Use fictional or non-sensitive test information only. No AI service, customer messaging, payments, external account changes, or publishing is connected. Approval buttons record a simulated decision; they do not execute external actions.</div>
+<section class="metrics" aria-label="System metrics">
+<div class="metric"><span>Opportunities captured</span><strong id="mOpp">0</strong><small>All statuses</small></div>
+<div class="metric"><span>In validation</span><strong id="mValidation">0</strong><small>Evidence still required</small></div>
+<div class="metric"><span>Approved initiatives</span><strong id="mApproved">0</strong><small>Human-reviewed</small></div>
+<div class="metric"><span>Impact records</span><strong id="mImpact">0</strong><small>Outcomes logged</small></div>
+</section>
+<nav class="tabs" aria-label="World Engine modules">
+<button class="active" data-tab="overview">Overview</button><button data-tab="opportunities">Opportunity engine</button><button data-tab="initiatives">Initiatives</button><button data-tab="governance">Human governance</button><button data-tab="impact">Impact engine</button><button data-tab="resources">Resource intelligence</button><button data-tab="settings">Data & system</button>
+</nav>
+<section id="overview" class="view active">
+<div class="layout">
+<div class="panel"><h2>Mission control</h2><p class="sub">A simple view of the system's current work.</p><div id="overviewSummary"></div><div class="divider"></div><h3>Operating principle</h3><p class="small">One real problem → one evidence-backed solution → one human decision → one measurable result.</p><div class="actions"><button class="btn" data-go="opportunities">Capture an opportunity</button><button class="btn secondary" data-go="governance">Review approvals</button></div></div>
+<div class="panel"><h2>Latest activity</h2><p class="sub">Recent records from this local prototype.</p><div id="activity" class="list"></div></div>
+</div>
+</section>
+<section id="opportunities" class="view">
+<div class="layout">
+<div class="panel"><h2>Capture a real-world problem</h2><p class="sub">Describe a problem before proposing technology. Use test data.</p>
+<form id="oppForm">
+<label for="oppTitle">Problem / opportunity title</label><input id="oppTitle" required maxlength="100" placeholder="e.g. Small contractors struggle to prepare quotes">
+<div class="two"><div><label for="oppSector">Sector</label><select id="oppSector"><option>Small business</option><option>Agriculture & food</option><option>Education & skills</option><option>Health & wellbeing</option><option>Climate & resources</option><option>Financial inclusion</option><option>Public services</option><option>Other</option></select></div><div><label for="oppRegion">Geographic scope</label><select id="oppRegion"><option>Local</option><option>Regional</option><option>National</option><option>Global</option></select></div></div>
+<label for="oppBeneficiary">Who experiences the problem?</label><input id="oppBeneficiary" required maxlength="120" placeholder="e.g. Independent cleaning businesses">
+<label for="oppProblem">Evidence of the problem</label><textarea id="oppProblem" required maxlength="1200" placeholder="What happens today? How often? What evidence or observations support this?"></textarea>
+<label for="oppSolution">Proposed response (hypothesis)</label><textarea id="oppSolution" required maxlength="1200" placeholder="What could improve the situation?"></textarea>
+<div class="two"><div><label for="oppImpact">Expected impact</label><select id="oppImpact"><option>Low</option><option selected>Medium</option><option>High</option></select></div><div><label for="oppStatus">Initial status</label><select id="oppStatus"><option>New</option><option>Validating</option><option>Parked</option></select></div></div>
+<button class="btn" type="submit" style="margin-top:14px">Save opportunity</button>
+</form></div>
+<div class="panel"><div class="row"><div><h2>Opportunity pipeline</h2><p class="sub">Prioritise evidence and beneficiary value, not excitement.</p></div><select id="oppFilter" aria-label="Filter opportunities" style="max-width:145px"><option>All</option><option>New</option><option>Validating</option><option>Designed</option><option>Approved</option><option>Parked</option></select></div><div id="oppList" class="list"></div></div>
+</div>
+</section>
+<section id="initiatives" class="view">
+<div class="layout">
+<div class="panel"><h2>Initiative design</h2><p class="sub">Convert a validated opportunity into a small, testable intervention.</p><form id="initForm">
+<label for="initOpp">Source opportunity</label><select id="initOpp" required></select>
+<label for="initName">Initiative name</label><input id="initName" required maxlength="100" placeholder="e.g. Quote workflow pilot">
+<label for="initDeliverable">First deliverable</label><textarea id="initDeliverable" required maxlength="900" placeholder="Define the smallest useful deliverable and how it will be tested."></textarea>
+<div class="two"><div><label for="initOwner">Human owner</label><input id="initOwner" required maxlength="80" placeholder="Responsible person or role"></div><div><label for="initMeasure">Success measure</label><input id="initMeasure" required maxlength="120" placeholder="e.g. 5 users complete a quote"></div></div>
+<button class="btn" type="submit" style="margin-top:14px">Create initiative</button></form></div>
+<div class="panel"><h2>Initiative register</h2><p class="sub">Every initiative must have an owner and a measurable success condition.</p><div id="initList" class="list"></div></div>
+</div>
+</section>
+<section id="governance" class="view">
+<div class="layout">
+<div class="panel"><h2>Request a consequential action</h2><p class="sub">The prototype records a decision but never performs the action.</p><form id="approvalForm">
+<label for="approvalTitle">Action requested</label><input id="approvalTitle" required maxlength="120" placeholder="e.g. Send a pilot invitation to a customer">
+<label for="approvalWhy">Purpose and expected benefit</label><textarea id="approvalWhy" required maxlength="900" placeholder="Why is this needed? What is the expected benefit?"></textarea>
+<div class="two"><div><label for="approvalRisk">Risk level</label><select id="approvalRisk"><option>Low</option><option selected>Medium</option><option>High</option></select></div><div><label for="approvalType">Action category</label><select id="approvalType"><option>External communication</option><option>Publishing</option><option>Financial / purchase</option><option>Data / privacy</option><option>Account / security</option><option>Other</option></select></div></div>
+<button class="btn" type="submit" style="margin-top:14px">Submit for human review</button></form></div>
+<div class="panel"><h2>Human approval queue</h2><p class="sub">High-risk actions need explicit review. Approval is not permission to bypass law, platform rules or safeguards.</p><div id="approvalList" class="list"></div></div>
+</div>
+</section>
+<section id="impact" class="view">
+<div class="layout">
+<div class="panel"><h2>Record a measurable outcome</h2><p class="sub">Record observed results, not forecasts or claims without evidence.</p><form id="impactForm">
+<label for="impactInit">Initiative</label><select id="impactInit" required></select>
+<div class="two"><div><label for="impactMetric">Metric</label><input id="impactMetric" required maxlength="100" placeholder="e.g. hours saved"></div><div><label for="impactValue">Observed value</label><input id="impactValue" required maxlength="80" placeholder="e.g. 3 hours"></div></div>
+<label for="impactEvidence">Evidence / source</label><textarea id="impactEvidence" required maxlength="700" placeholder="How was this measured? What is the source?"></textarea>
+<button class="btn" type="submit" style="margin-top:14px">Log outcome</button></form></div>
+<div class="panel"><h2>Impact register</h2><p class="sub">Outcomes should be traceable to a specific initiative and evidence source.</p><div id="impactList" class="list"></div></div>
+</div>
+</section>
+<section id="resources" class="view">
+<div class="layout">
+<div class="panel"><h2>Resource intelligence</h2><p class="sub">Track what a project needs before committing money or making promises.</p><form id="resourceForm">
+<label for="resourceName">Resource / capability</label><input id="resourceName" required maxlength="100" placeholder="e.g. Mobile-friendly quotation tool">
+<div class="two"><div><label for="resourceType">Type</label><select id="resourceType"><option>People / skills</option><option>Technology</option><option>Funding</option><option>Equipment</option><option>Materials</option><option>Partnership</option><option>Infrastructure</option></select></div><div><label for="resourceState">Availability</label><select id="resourceState"><option>Needed</option><option>Available</option><option>Partner required</option><option>To be verified</option></select></div></div>
+<label for="resourceNotes">Notes / evidence</label><textarea id="resourceNotes" maxlength="700" placeholder="What is required? How can availability be verified?"></textarea>
+<button class="btn" type="submit" style="margin-top:14px">Add resource</button></form></div>
+<div class="panel"><h2>Resource register</h2><p class="sub">No spending, procurement or partner contact is performed here.</p><div id="resourceList" class="list"></div></div>
+</div>
+</section>
+<section id="settings" class="view">
+<div class="layout">
+<div class="panel"><h2>Local data controls</h2><p class="sub">Export your sandbox records or reset the demonstration.</p><div class="actions"><button class="btn" id="exportData">Export JSON backup</button><button class="btn danger" id="resetData">Reset all local data</button></div><div class="divider"></div><p class="small" id="dataStatus"></p></div>
+<div class="panel"><h2>System boundaries</h2><div class="list">
+<div class="item"><h3>Autonomous routine work</h3><p>Future scope: classify, summarise, draft, calculate and monitor within defined permissions.</p></div>
+<div class="item"><h3>Human-controlled work</h3><p>Required: external messages, public publishing, purchases, financial activity, sensitive-data processing, account/security changes and irreversible actions.</p></div>
+<div class="item"><h3>Production requirements</h3><p>Authentication, server-side authorization, tenant isolation, secure database, backups, retention controls, audit logs, privacy review and automated tests.</p></div>
+</div></div>
+</div>
+</section>
+<footer>CAPITAL KING WORLD ENGINE · Isolated proof of concept · No production integrations</footer>
+</main>
+<script>
+(()=>{'use strict';
+const KEY='ckWorldEnginePrototypeV1';
+const $=id=>document.getElementById(id);
+const now=()=>new Date().toISOString();
+const id=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const empty=()=>({opportunities:[],initiatives:[],approvals:[],impacts:[],resources:[]});
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||typeof d!=='object')return empty();return Object.assign(empty(),d)}catch{return empty()}}
+let db=load();
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function date(v){return new Date(v).toLocaleDateString()}
+function card(title,meta,status,extra=''){return '<article class="item"><div class="row"><div><h3>'+esc(title)+'</h3><p>'+esc(meta)+'</p>'+extra+'</div><span class="pill">'+esc(status)+'</span></div></article>'}
+function go(tab){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===tab));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function render(){
+$('mOpp').textContent=db.opportunities.length;
+$('mValidation').textContent=db.opportunities.filter(x=>x.status==='New'||x.status==='Validating').length;
+$('mApproved').textContent=db.initiatives.filter(x=>x.status==='Approved').length;
+$('mImpact').textContent=db.impacts.length;
+$('overviewSummary').innerHTML='<div class="two"><div><span class="small">Open opportunities</span><div class="score">'+db.opportunities.filter(x=>!['Parked','Approved'].includes(x.status)).length+'</div></div><div><span class="small">Pending reviews</span><div class="score">'+db.approvals.filter(x=>x.status==='Pending').length+'</div></div></div><div class="divider"></div><p class="small">'+db.initiatives.length+' initiatives registered · '+db.resources.length+' resource records · '+db.impacts.length+' outcomes recorded.</p>';
+const activity=[...db.opportunities.map(x=>({t:x.title,m:'Opportunity · '+x.sector,s:x.status,d:x.created})),...db.initiatives.map(x=>({t:x.name,m:'Initiative · '+x.owner,s:x.status,d:x.created})),...db.approvals.map(x=>({t:x.title,m:'Approval request',s:x.status,d:x.created})),...db.impacts.map(x=>({t:x.metric,m:'Impact · '+x.value,s:'Recorded',d:x.created}))].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8);
+$('activity').innerHTML=activity.length?activity.map(x=>card(x.t,x.m+' · '+date(x.d),x.s)).join(''):'<div class="empty">No activity yet. Start by capturing a problem worth solving.</div>';
+const filter=$('oppFilter').value;
+const opps=db.opportunities.filter(x=>filter==='All'||x.status===filter);
+$('oppList').innerHTML=opps.length?opps.slice().reverse().map(x=>card(x.title,x.sector+' · '+x.region+' · Beneficiary: '+x.beneficiary,x.status,'<p>'+esc(x.problem.slice(0,180))+'</p><div class="actions"><select data-oppstatus="'+x.id+'" aria-label="Opportunity status"><option '+(x.status==='New'?'selected':'')+'>New</option><option '+(x.status==='Validating'?'selected':'')+'>Validating</option><option '+(x.status==='Designed'?'selected':'')+'>Designed</option><option '+(x.status==='Approved'?'selected':'')+'>Approved</option><option '+(x.status==='Parked'?'selected':'')+'>Parked</option></select></div>')).join(''):'<div class="empty">No opportunities match this filter.</div>';
+$('initOpp').innerHTML=db.opportunities.map(x=>'<option value="'+x.id+'">'+esc(x.title)+'</option>').join('');
+$('initList').innerHTML=db.initiatives.length?db.initiatives.slice().reverse().map(x=>card(x.name,'Owner: '+x.owner+' · Measure: '+x.measure,x.status,'<p>'+esc(x.deliverable)+'</p><div class="actions"><button class="btn secondary" data-init="'+x.id+'">Request approval</button></div>')).join(''):'<div class="empty">No initiatives yet. Validate an opportunity first.</div>';
+$('approvalList').innerHTML=db.approvals.length?db.approvals.slice().reverse().map(x=>card(x.title,x.type+' · Risk: '+x.risk+' · '+x.why,x.status,x.status==='Pending'?'<div class="actions"><button class="btn" data-approve="'+x.id+'">Approve record</button><button class="btn danger" data-reject="'+x.id+'">Reject</button></div>':'<p>Decision recorded: '+esc(x.decision||'')+'</p>')).join(''):'<div class="empty">No approval requests. Requests will appear here for human review.</div>';
+$('impactInit').innerHTML=db.initiatives.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+$('impactList').innerHTML=db.impacts.length?db.impacts.slice().reverse().map(x=>card(x.metric,x.value+' · '+x.evidence,'Evidence logged')).join(''):'<div class="empty">No outcomes recorded yet.</div>';
+$('resourceList').innerHTML=db.resources.length?db.resources.slice().reverse().map(x=>card(x.name,x.type+' · '+x.notes,x.state)).join(''):'<div class="empty">No resources registered yet.</div>';
+$('dataStatus').textContent='Stored locally in this browser. '+Object.values(db).reduce((n,a)=>n+a.length,0)+' records across five registers. No server sync.';
+document.querySelectorAll('[data-oppstatus]').forEach(s=>s.onchange=()=>{const x=db.opportunities.find(y=>y.id===s.dataset.oppstatus);if(x){x.status=s.value;save()}});
+document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>decide(b.dataset.approve,'Approved'));
+document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>decide(b.dataset.reject,'Rejected'));
+document.querySelectorAll('[data-init]').forEach(b=>b.onclick=()=>{const x=db.initiatives.find(y=>y.id===b.dataset.init);if(!x)return;db.approvals.push({id:id(),title:'Approve initiative: '+x.name,why:'Review the proposed deliverable and success measure: '+x.measure,risk:'Medium',type:'Initiative approval',status:'Pending',created:now()});save();go('governance')});
+}
+function decide(key,status){const x=db.approvals.find(y=>y.id===key);if(!x||x.status!=='Pending')return;x.status=status;x.decision='Human decision recorded in prototype';x.decided=now();if(status==='Approved'){const m=x.title.match(/^Approve initiative: (.+)$/);if(m){const i=db.initiatives.find(y=>y.name===m[1]);if(i)i.status='Approved'}}save()}
+$('oppFilter').addEventListener('change',render);
+$('oppForm').addEventListener('submit',e=>{e.preventDefault();db.opportunities.push({id:id(),title:$('oppTitle').value.trim(),sector:$('oppSector').value,region:$('oppRegion').value,beneficiary:$('oppBeneficiary').value.trim(),problem:$('oppProblem').value.trim(),solution:$('oppSolution').value.trim(),impact:$('oppImpact').value,status:$('oppStatus').value,created:now()});e.target.reset();save()});
+$('initForm').addEventListener('submit',e=>{e.preventDefault();const o=db.opportunities.find(x=>x.id===$('initOpp').value);if(!o){alert('Capture an opportunity first.');return}db.initiatives.push({id:id(),oppId:o.id,name:$('initName').value.trim(),deliverable:$('initDeliverable').value.trim(),owner:$('initOwner').value.trim(),measure:$('initMeasure').value.trim(),status:'Draft',created:now()});o.status='Designed';e.target.reset();save()});
+$('approvalForm').addEventListener('submit',e=>{e.preventDefault();db.approvals.push({id:id(),title:$('approvalTitle').value.trim(),why:$('approvalWhy').value.trim(),risk:$('approvalRisk').value,type:$('approvalType').value,status:'Pending',created:now()});e.target.reset();save()});
+$('impactForm').addEventListener('submit',e=>{e.preventDefault();const i=db.initiatives.find(x=>x.id===$('impactInit').value);if(!i){alert('Create an initiative first.');return}db.impacts.push({id:id(),initId:i.id,metric:$('impactMetric').value.trim(),value:$('impactValue').value.trim(),evidence:$('impactEvidence').value.trim(),created:now()});e.target.reset();save()});
+$('resourceForm').addEventListener('submit',e=>{e.preventDefault();db.resources.push({id:id(),name:$('resourceName').value.trim(),type:$('resourceType').value,state:$('resourceState').value,notes:$('resourceNotes').value.trim(),created:now()});e.target.reset();save()});
+$('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='capital-king-world-engine-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url)};
+$('resetData').onclick=()=>{if(confirm('Delete all World Engine prototype records from this browser?')){db=empty();localStorage.removeItem(KEY);render()}};
+render();
+})();
+</script>
+</body></html>
