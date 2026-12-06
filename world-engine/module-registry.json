@@ -1,0 +1,60 @@
+{
+  "registry_version": "1.0.0",
+  "registry_status": "architecture_baseline",
+  "last_verified": "2026-12-07",
+  "control_plane": {
+    "module_id": "world-engine-control-plane",
+    "repository": "Makhosini-eng/Makhosini",
+    "branch": "world-engine/federated-control-plane-2026-12",
+    "status": "architecture_in_progress"
+  },
+  "modules": [
+    {
+      "module_id": "service-business-operations",
+      "name": "Service Desk / Service Business Operations",
+      "repository": "Makhosini-eng/Makhosini",
+      "path_scope": "existing service-business application",
+      "status": "prototype_exists",
+      "integration_mode": "internal_module_candidate",
+      "permissions": [
+        "read:module_metadata"
+      ],
+      "owner_approval_required": true
+    },
+    {
+      "module_id": "revenue-hub",
+      "name": "CAPITAL KING Revenue Hub",
+      "repository": "capitalempire41-del/capital-king-revenue-hub",
+      "status": "unverified_repository_access",
+      "integration_mode": "pending_discovery",
+      "permissions": [],
+      "owner_approval_required": true
+    },
+    {
+      "module_id": "cloudflare-app",
+      "name": "makhosini-eng21",
+      "repository": "capitalempire41-del/makhosini-eng21",
+      "status": "unverified_repository_access",
+      "integration_mode": "pending_discovery",
+      "permissions": [],
+      "owner_approval_required": true
+    },
+    {
+      "module_id": "mining-intelligence",
+      "name": "CAPITAL KING Mining Intelligence",
+      "repository": "capitalempire41-del/CAPITAL-KING-Mining-Intelligence",
+      "status": "unverified_repository_access",
+      "integration_mode": "pending_discovery",
+      "permissions": [],
+      "owner_approval_required": true
+    }
+  ],
+  "rules": {
+    "default_access": "deny",
+    "default_integration_mode": "read_only",
+    "production_deployment": "explicit_human_approval",
+    "external_actions": "specific_human_approval",
+    "shared_database_credentials": false,
+    "secret_storage": "approved_secret_manager_only"
+  }
+}
