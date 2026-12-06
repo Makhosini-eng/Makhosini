@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   browser-qa:
-    runs-on: ubuntu-latest
+    # Pin the runner: ubuntu-latest can move to an OS unsupported by the
+    # pinned Playwright release, preventing Chromium installation before tests.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out development branch
