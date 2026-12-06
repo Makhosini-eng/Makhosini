@@ -52,3 +52,15 @@ Export fixture counts: 1 opportunity, 1 initiative, 2 approval records, 0 impact
 Mobile source inspection: viewport meta tag present; breakpoint at 760px; metrics collapse to two columns; main layout and paired form fields collapse to one column. This is source-level responsive review only, not a real Chromium viewport screenshot or Android device test.
 
 Limitations: the interaction harness is not a full browser engine. Real browser rendering, keyboard/accessibility behaviour, mobile touch targets, cross-browser storage behaviour, and actual file download UX remain unverified. Continue to use synthetic data only.
+
+
+## Commercial and technical baseline audit — 7 December 2026
+
+- Added `world-engine/COMMERCIAL_TECHNICAL_AUDIT_2026-12-07.md` with repository evidence, commercial position, risk priorities and acceptance evidence required.
+- Confirmed the existing first-sale priority remains the South Africa Service Quotation Template (USD $4.99); no change to that decision was made.
+- Identified that both deployment workflows had manual dispatch triggers without a production-ref guard.
+- Added an explicit production-ref guard to the GitHub Pages and Cloudflare Workers deployment workflows on this development branch.
+- Re-fetched both workflow files and confirmed the guard is present. This is source-level verification only; no workflow run or deployment was triggered.
+- GitHub branch metadata reported branch protection disabled for the inspected production branch and the development branch. This remains an account/repository governance task; no settings were changed.
+- Real browser QA, Android device QA, branch protection, backend identity, tenant isolation, server-side audit, independently verified payment, customer outcome and founder-independence evidence remain outstanding.
+- Production systems were not changed.
