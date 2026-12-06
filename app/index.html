@@ -104,7 +104,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 </main>
 <script>
 (() => {
-const KEY='capitalKingServiceDeskV1';
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(Number(n)||0);
 const today=()=>new Date().toISOString().slice(0,10);
@@ -178,7 +177,7 @@ $('exportJson').onclick=()=>download('capital-king-backup-'+today()+'.json',JSON
 $('exportCsv').onclick=()=>{const rows=[['Customer','Job','Amount ZAR','Due date','Status'],...db.jobs.map(j=>[j.customer,j.title,j.total,j.due,j.status])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download('capital-king-jobs-'+today()+'.csv',csv,'text/csv')};
 $('loadDemo').onclick=()=>{if(!confirm('Add fictional sample records to this browser?'))return;const a={id:uid(),customer:'Thandi Mokoena (SAMPLE)',phone:'000 000 0000',service:'Lawn care',details:'Fictional sample: mow and edge a small residential lawn.',date:today(),status:'Open'};const b={id:uid(),customer:'Musa Dlamini (SAMPLE)',phone:'000 000 0000',service:'Cleaning',details:'Fictional sample: once-off office cleaning.',date:today(),status:'Open'};db.enquiries.push(a,b);db.quotes.push({id:uid(),enquiryId:a.id,customer:a.customer,title:'Garden maintenance (SAMPLE)',lines:[{description:'Mowing and edging',amount:450},{description:'Green waste removal',amount:100}],total:550,date:today(),expiry:'',notes:'Fictional sample only'});save()};
 $('clearData').onclick=()=>{if(confirm('Permanently clear all CAPITAL KING records stored in this browser? Export a backup first if needed.')){db={enquiries:[],quotes:[],jobs:[]};save()}};
-render();
+load();
 })();
 </script>
 </body></html>
