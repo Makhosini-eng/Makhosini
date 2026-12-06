@@ -117,9 +117,28 @@ test('Service Desk: enquiry to accepted quotation to job; prevent duplicate job'
   assert.equal(await page.locator('#jobList .item').count(), 1);
   assert.equal(await page.locator('#jobQuote option').count(), 0);
 
+  await page.locator('#paymentAmount').fill('600');
+  await page.locator('#paymentDate').fill(new Date().toISOString().slice(0, 10));
+  await page.locator('#paymentReference').fill('QA-PAYMENT-OVERPAY');
+  await page.locator('#paymentVerifier').fill('QA operator');
+  page.once('dialog', async dialog => {
+    assert.match(dialog.message(), /outstanding balance/i);
+    await dialog.accept();
+  });
+  await page.locator('#paymentForm button[type="submit"]').click();
+  assert.equal(await page.locator('#jobList .item').count(), 1);
+
+  await page.locator('#paymentAmount').fill('550');
+  await page.locator('#paymentReference').fill('QA-PAYMENT-001');
+  page.once('dialog', async dialog => { await dialog.accept(); });
+  await page.locator('#paymentForm button[type="submit"]').click();
+  assert.match(await page.locator('#jobList').textContent(), /Paid · operator-verified/);
+  assert.match(await page.locator('#jobList').textContent(), /QA-PAYMENT-001/);
+
   await page.reload();
   await page.locator('[data-tab="jobs"]').click();
   assert.equal(await page.locator('#jobList .item').count(), 1);
+  assert.match(await page.locator('#jobList').textContent(), /QA-PAYMENT-001/);
   assert.deepEqual(pageErrors, []);
   await context.close();
 });
