@@ -40,7 +40,7 @@ try {
     await page.locator("#customer").fill("Synthetic QA Customer");
     await page.locator("#details").fill("Synthetic browser smoke test record.");
     await page.locator("#enquiryForm button[type=submit]").click();
-    await page.waitForFunction(() => document.querySelector("#enquiryList")?.textContent.includes("Synthetic QA Customer"));
+    await page.waitForFunction(() => document.querySelector("#systemNotice")?.textContent.includes("all changes saved"));\n    await page.waitForFunction(() => document.querySelector("#enquiryList")?.textContent.includes("Synthetic QA Customer"));
     if (state.enquiries.length !== 1 || state.enquiries[0].customer !== "Synthetic QA Customer" || saves < 1) {
       throw new Error("Enquiry did not persist through the Revenue Hub API mock.");
     }
