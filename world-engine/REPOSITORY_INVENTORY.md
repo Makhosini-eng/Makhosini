@@ -1,35 +1,49 @@
-# Repository inventory — initial visibility audit
+# Repository inventory — WORLD ENGINE module integration
 
 **Audit date:** 7 December 2026  
-**Purpose:** establish the known repository boundary before integration.
+**Purpose:** record verified repository ownership, development branches, implementation and test evidence.
 
-| Repository | Connected-account visibility | Integration decision |
-|---|---|---|
-| `Makhosini-eng/Makhosini` | Listed and readable through connected GitHub account | Selected control repository |
-| `capitalempire41-del/makhosini-eng21` | Not returned by latest connected-account repository listing | Access/repository verification required |
-| `capitalempire41-del/capital-king-revenue-hub` | Not returned by latest connected-account repository listing | Access/repository verification required |
-| `capitalempire41-del/CAPITAL-KING-Mining-Intelligence` | Not returned by latest connected-account repository listing | Access/repository verification required |
+| Repository | Visibility/access | Current evidence | Decision |
+|---|---|---|---|
+| `Makhosini-eng/Makhosini` | Connected; admin/read/write | Existing Service Desk source; integration development branch created | Control plane and Cloudflare app consumer |
+| `capitalempire41-del/capital-king-revenue-hub` | Connected; admin/read/write; private | API Worker, D1 migration, tests and API contract on `world-engine/revenue-hub-api` | Revenue Hub provider module |
+| `capitalempire41-del/makhosini-eng21` | Repository exists; currently empty | No source files or deployable code found | Not used as source of truth |
+| `capitalempire41-del/CAPITAL-KING-Mining-Intelligence` | Repository exists; currently empty | No source files or deployable code found | Not yet registered as an implemented module |
 
-## Verified details
+## Implemented development branches
 
-- The connected `Makhosini-eng` account exposes `Makhosini-eng/Makhosini`.
-- The repository default branch reported by the connected integration is `master`.
-- Existing development branch `capital-king/world-engine-prototype-2026-12` exists.
-- Existing architecture, governance and status documentation was readable on that development branch.
-- The prototype documentation explicitly records that backend authentication, tenant isolation, production integrations and real payment verification are not implemented.
+### Revenue Hub API
 
-## Important distinction
+- Repository: `capitalempire41-del/capital-king-revenue-hub`
+- Branch: `world-engine/revenue-hub-api`
+- Main code: `src/worker.js`
+- D1 migration: `migrations/0001_init.sql`
+- API contract: `docs/API_AND_TENANT_MODEL.md`
+- Test evidence: Node API/tenant tests and Python SQLite migration/tenant isolation/persistence tests passed in GitHub Actions.
+- Deployment: not performed; D1 and Access environment values remain placeholders.
 
-A repository not appearing in this connected integration's listing does not prove that it does not exist. It means the current integration cannot verify or enumerate it. Do not fabricate repository contents, deployment status, permissions or successful connections.
+### Cloudflare Service Desk application
 
-## Next discovery actions
+- Repository: `Makhosini-eng/Makhosini`
+- Branch: `world-engine/revenue-hub-integration`
+- App: `app/index.html`
+- Worker proxy: `src/index.js`
+- Worker configuration: `wrangler.jsonc`
+- Integration: same-origin `/api/v1/*` routed through the `REVENUE_HUB_API` Cloudflare service binding.
+- Browser test evidence: Playwright passed at desktop 1365×900 and mobile 390×844. API responses were mocked for the browser test; live D1 connectivity was not tested.
+- Deployment: not performed.
 
-1. Confirm each candidate repository's exact owner/name and account access.
-2. Inspect its default branch, README, manifests, workflows, API and deployment configuration.
-3. Identify data classifications and any secrets accidentally committed; do not copy secrets.
-4. Request module-owner approval and least-privilege integration access.
-5. Register only after the module contract and security checks pass.
+## Security and environment prerequisites
 
-## Safety boundary
+The Revenue Hub API requires:
+1. A provisioned D1 database and real database ID.
+2. Cloudflare Access team domain and application audience.
+3. A tenant row and a membership row for a verified Access JWT subject.
+4. The Revenue Hub Worker deployed in the same Cloudflare account as the consumer Worker.
+5. The `REVENUE_HUB_API` service binding configured and deployed with the app Worker.
 
-This audit is read-only. No production branches, deployments, external accounts, customer records or financial settings were changed.
+No credentials or customer data were committed. No production branch was changed, and no deployment was initiated.
+
+## Evidence status
+
+CI verification proves syntax, unit behavior, SQLite schema behavior and mocked browser integration. It does not prove production authentication, Cloudflare service-binding availability, live D1 persistence, live cross-tenant denial or operational uptime. Those remain explicit release gates.
