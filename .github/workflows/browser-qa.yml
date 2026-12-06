@@ -1,0 +1,59 @@
+name: World Engine and Service Desk browser QA
+
+on:
+  push:
+    branches:
+      - capital-king/world-engine-prototype-2026-12
+  pull_request:
+    branches:
+      - capital-king/world-engine-prototype-2026-12
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock playwright@1.52.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start static test server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/world-engine-http.log 2>&1 &
+          echo $! > /tmp/world-engine-http.pid
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/world-engine/index.html >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/world-engine-http.log
+          exit 1
+
+      - name: Run browser smoke tests
+        run: node --test .github/scripts/browser-smoke.mjs
+
+      - name: Stop static test server
+        if: always()
+        run: |
+          if [ -f /tmp/world-engine-http.pid ]; then
+            kill "$(cat /tmp/world-engine-http.pid)" || true
+          fi
