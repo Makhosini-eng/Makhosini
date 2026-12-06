@@ -1,6 +1,6 @@
 {
-  "registry_version": "1.0.0",
-  "registry_status": "architecture_baseline",
+  "registry_version": "1.1.0",
+  "registry_status": "development_modules_ci_verified_environment_pending",
   "last_verified": "2026-12-07",
   "control_plane": {
     "module_id": "world-engine-control-plane",
@@ -10,14 +10,29 @@
   },
   "modules": [
     {
-      "module_id": "service-business-operations",
-      "name": "Service Desk / Service Business Operations",
+      "module_id": "cloudflare-app",
+      "name": "CAPITAL KING Service Desk — Cloudflare application",
       "repository": "Makhosini-eng/Makhosini",
-      "path_scope": "existing service-business application",
-      "status": "prototype_exists",
-      "integration_mode": "internal_module_candidate",
+      "branch": "world-engine/revenue-hub-integration",
+      "path_scope": [
+        "app/index.html",
+        "src/index.js",
+        "wrangler.jsonc"
+      ],
+      "status": "browser_ci_passed_not_deployed",
+      "integration_mode": "same_origin_api_proxy_via_cloudflare_service_binding",
+      "depends_on": [
+        "revenue-hub"
+      ],
+      "authentication": "Cloudflare Access session forwarded to Revenue Hub for JWT verification",
       "permissions": [
-        "read:module_metadata"
+        "read:tenant_workspace",
+        "write:tenant_workspace"
+      ],
+      "evidence": [
+        "GitHub Actions browser smoke: desktop 1365x900 passed",
+        "GitHub Actions browser smoke: mobile 390x844 passed",
+        "API persistence exercised with mocked authenticated service responses"
       ],
       "owner_approval_required": true
     },
@@ -25,26 +40,36 @@
       "module_id": "revenue-hub",
       "name": "CAPITAL KING Revenue Hub",
       "repository": "capitalempire41-del/capital-king-revenue-hub",
-      "status": "unverified_repository_access",
-      "integration_mode": "pending_discovery",
-      "permissions": [],
-      "owner_approval_required": true
-    },
-    {
-      "module_id": "cloudflare-app",
-      "name": "makhosini-eng21",
-      "repository": "capitalempire41-del/makhosini-eng21",
-      "status": "unverified_repository_access",
-      "integration_mode": "pending_discovery",
-      "permissions": [],
+      "branch": "world-engine/revenue-hub-api",
+      "path_scope": [
+        "src/worker.js",
+        "migrations/0001_init.sql",
+        "test/worker.test.js",
+        "test/d1_schema_test.py"
+      ],
+      "status": "api_unit_and_sqlite_ci_passed_not_deployed",
+      "integration_mode": "private_cloudflare_worker_service_binding",
+      "authentication": "Cloudflare Access RS256 JWT validation and verified subject-to-tenant membership mapping",
+      "data_store": "Cloudflare D1; tenant-scoped workspace aggregate with optimistic revision and audit events",
+      "api_version": "v1",
+      "permissions": [
+        "read:tenant_workspace",
+        "write:tenant_workspace",
+        "append:audit_event"
+      ],
+      "evidence": [
+        "GitHub Actions Worker syntax check passed",
+        "8 Node.js API and tenant-safety tests passed",
+        "Python SQLite migration, tenant isolation, persistence and foreign-key tests passed"
+      ],
       "owner_approval_required": true
     },
     {
       "module_id": "mining-intelligence",
       "name": "CAPITAL KING Mining Intelligence",
       "repository": "capitalempire41-del/CAPITAL-KING-Mining-Intelligence",
-      "status": "unverified_repository_access",
-      "integration_mode": "pending_discovery",
+      "status": "repository_visible_empty_no_module_code",
+      "integration_mode": "not_registered_pending_implementation",
       "permissions": [],
       "owner_approval_required": true
     }
