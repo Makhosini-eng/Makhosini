@@ -1,0 +1,11 @@
+{
+  "name": "capital-king-service-desk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:browser": "node tests/browser-smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}
