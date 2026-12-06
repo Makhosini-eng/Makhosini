@@ -35,7 +35,9 @@
         "API persistence exercised with mocked authenticated service responses",
         "Wrangler deploy --dry-run passed; no Cloudflare deployment performed"
       ],
-      "owner_approval_required": true
+      "owner_approval_required": true,
+      "verified_commit": "427194ac61959b15542a25fd5d1bbc7f4eaf9781",
+      "ci_run_id": "47713729048"
     },
     {
       "module_id": "revenue-hub",
@@ -64,7 +66,9 @@
         "12 Node API, authentication/error-path and tenant-safety tests passed in GitHub Actions",
         "5 Python SQLite tests passed: migration constraints, tenant isolation, audit scoping and persistence across database reopen"
       ],
-      "owner_approval_required": true
+      "owner_approval_required": true,
+      "verified_commit": "92fbd25ce2392f429c0ff3e34ab6a6ed0eb6d3ec",
+      "ci_run_id": "47714051069"
     },
     {
       "module_id": "mining-intelligence",
