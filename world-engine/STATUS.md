@@ -17,6 +17,8 @@
 - Local-storage loading now normalizes each register to an array of object records; storage write failures display a warning rather than silently implying persistence.
 - Re-ran JavaScript syntax parsing after the workflow changes; all referenced static element IDs exist and the new validation/approval invariants are present in source.
 
+- Added institutional-readiness standard covering independence, measurable customer value, technical release gates, autonomy controls, continuity and acquisition diligence evidence. This is a documented target standard, not evidence that those gates have passed.
+
 ## Not completed / not claimed
 - No real browser interaction test or Android device test.
 - No automated end-to-end or unit test suite.
