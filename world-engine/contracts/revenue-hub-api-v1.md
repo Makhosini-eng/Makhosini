@@ -40,7 +40,7 @@ Workspace state currently contains enquiries, quotes and jobs. The API recalcula
 
 ## Verification evidence
 
-- Revenue Hub GitHub Actions: Worker syntax, 8 Node tests, and SQLite migration/tenant-isolation/persistence tests passed.
+- Revenue Hub GitHub Actions: Worker syntax, 12 Node tests, and 5 SQLite migration/tenant-isolation/persistence tests passed.
 - Service Desk GitHub Actions: Playwright browser smoke passed at desktop 1365×900 and mobile 390×844. The test stubs the authenticated API responses; it does not represent a live Cloudflare/D1 deployment.
 
 ## Deployment gates still open
