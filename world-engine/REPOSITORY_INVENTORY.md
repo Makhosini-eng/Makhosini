@@ -30,7 +30,8 @@
 - Worker proxy: `src/index.js`
 - Worker configuration: `wrangler.jsonc`
 - Integration: same-origin `/api/v1/*` routed through the `REVENUE_HUB_API` Cloudflare service binding.
-- Browser test evidence: Playwright passed at desktop 1365×900 and mobile 390×844. API responses were mocked for the browser test; live D1 connectivity was not tested.\n- Wrangler configuration/bundle validation: `wrangler deploy --dry-run` passed; no deployment was performed.
+- Browser test evidence: Playwright passed at desktop 1365×900 and mobile 390×844. API responses were mocked for the browser test; live D1 connectivity was not tested.
+- Wrangler configuration/bundle validation: `wrangler deploy --dry-run` passed; no deployment was performed.
 - Deployment: not performed.
 
 ## Security and environment prerequisites
