@@ -147,7 +147,8 @@ test('Service Desk: enquiry to accepted quotation to job; prevent duplicate job'
   await page.locator('#paymentForm button[type="submit"]').click();
   assert.equal(await page.locator('#jobList .item').count(), 1);
 
-  await page.locator('#paymentAmount').fill('550');
+  // The fictional quotation total is R450; record no more than that balance.
+  await page.locator('#paymentAmount').fill('450');
   await page.locator('#paymentReference').fill('QA-PAYMENT-001');
   page.once('dialog', async dialog => { await dialog.accept(); });
   await page.locator('#paymentForm button[type="submit"]').click();
