@@ -1,13 +1,12 @@
 # WORLD ENGINE — Federated Control Plane
 
-**Status:** Architecture foundation — documented, not yet implemented or operational.
-**Control repository:** `Makhosini-eng/Makhosini`
-**Implementation branch:** `world-engine/federated-control-plane-2026-12`
-**Base:** `capital-king/world-engine-prototype-2026-12`
+**Status:** Architecture and module registry implemented in a development branch; not yet an operational production control plane.  
+**Control repository:** `Makhosini-eng/Makhosini`  
+**Control-plane branch:** `world-engine/federated-control-plane-2026-12`
 
 ## Decision
 
-This repository is the proposed WORLD ENGINE control plane. Domain repositories remain independently owned and deployable. WORLD ENGINE coordinates discovery, policy, workflows, observability and evidence through explicit contracts; it does not absorb or silently rewrite module code.
+This repository is the WORLD ENGINE control plane. Domain repositories remain independently owned and deployable. WORLD ENGINE coordinates discovery, policy, workflows, observability and evidence through explicit contracts; it does not absorb or silently rewrite module code.
 
 ## System boundaries
 
@@ -15,6 +14,13 @@ This repository is the proposed WORLD ENGINE control plane. Domain repositories 
 - **Domain modules:** own their application logic, data stores, release cycles and domain-specific tests.
 - **Integration adapters:** narrow interfaces that authenticate, validate, transform and exchange approved information.
 - **Evidence plane:** append-oriented records of decisions, actions, test results, releases and measured outcomes. Never log credentials or raw sensitive customer data.
+
+## Registered development modules
+
+1. **CAPITAL KING Service Desk / Cloudflare app** — consumer branch `world-engine/revenue-hub-integration`; routes same-origin API calls through a Cloudflare service binding. Playwright browser smoke passed at desktop and mobile viewports.
+2. **CAPITAL KING Revenue Hub** — provider branch `world-engine/revenue-hub-api`; Cloudflare Worker API, D1 migration, Access JWT verification, tenant membership resolution, revision-controlled workspace state and audit events. Node and SQLite schema tests passed.
+
+Both modules are registered as **CI-verified, not deployed**. Browser integration used mocked API responses. A live Cloudflare Access + service binding + D1 round-trip and live cross-tenant denial test remain mandatory before the lifecycle can advance to CONNECTED or APPROVED.
 
 ## Required integration principles
 
@@ -33,21 +39,14 @@ This repository is the proposed WORLD ENGINE control plane. Domain repositories 
 
 A module may be suspended or quarantined when credentials expire, health checks fail, contract compatibility breaks, tenant isolation is uncertain or security evidence is inadequate.
 
-## Initial integration order
-
-1. Service-business / Service Desk workflow as the first commercial module.
-2. Revenue Hub as a read-only commercial reporting module.
-3. Cloudflare-hosted application only after its repository, environment and deployment boundaries are verified.
-4. Mining Intelligence and other domain systems after their ownership, interfaces and operational status are verified.
-
-Trading, personal writing and other specialist workstreams remain logically isolated. They may publish explicitly approved summary events, but must not share unrestricted data or execution authority.
-
 ## Current evidence and limitations
 
-The existing `world-engine/ARCHITECTURE.md`, `GOVERNANCE.md` and `STATUS.md` describe the prototype and its limits. The prototype is not evidence of production authentication, tenant isolation, backend persistence, real payment verification, live AI integration or customer revenue.
+The existing prototype remains a separate synthetic/local foundation. It is not evidence of production authentication, tenant isolation, backend persistence, real payment verification, live AI integration or customer revenue.
 
-The connected GitHub integration currently lists `Makhosini-eng/Makhosini`. The `capitalempire41-del` account returned no repositories in the latest connected-account listing. Other repository names in project notes are therefore candidates for verification, not confirmed accessible modules.
+The Revenue Hub uses a tenant-scoped D1 JSON workspace aggregate for the current Service Desk contract. It is a first persistent backend, not yet a normalized enterprise data warehouse or payment ledger. No payment provider or bank feed is connected. Reported revenue must not be treated as collected revenue without verified payment evidence.
+
+The repository inventory and module registry contain the current exact owners, branches, paths, evidence and deployment blockers. The separate `capitalempire41-del/makhosini-eng21` repository is empty and is not the source of the Cloudflare app; the current app source is in `Makhosini-eng/Makhosini`.
 
 ## Release gates
 
-No module is production-connected until its owner, repository, environment, data classification, API contract, auth scopes, threat model, tenant boundary, test evidence, rollback procedure and human approver are recorded.
+No module is production-connected until its owner, repository, environment, data classification, API contract, auth scopes, threat model, tenant boundary, live integration test evidence, rollback procedure and human approver are recorded.
