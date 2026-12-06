@@ -64,3 +64,13 @@ Limitations: the interaction harness is not a full browser engine. Real browser 
 - GitHub branch metadata reported branch protection disabled for the inspected production branch and the development branch. This remains an account/repository governance task; no settings were changed.
 - Real browser QA, Android device QA, branch protection, backend identity, tenant isolation, server-side audit, independently verified payment, customer outcome and founder-independence evidence remain outstanding.
 - Production systems were not changed.
+
+
+## Automated browser QA harness — 7 December 2026
+
+- Added `.github/scripts/browser-smoke.mjs` with Playwright smoke tests for World Engine and Service Desk desktop/mobile layout, core workflow transitions, persistence and payment balance validation.
+- Added `.github/workflows/browser-qa.yml`, restricted to the isolated development branch and pull requests targeting it. It has read-only repository permissions and no deployment steps.
+- Pinned the GitHub Actions checkout/setup-node references and Playwright version in the test workflow.
+- Both new files were fetched back from GitHub after commit.
+- No workflow run is currently evidenced; tests are not yet reported as passed. Await a GitHub Actions run before treating browser QA as verified.
+- No production deployment or live application change was made.
