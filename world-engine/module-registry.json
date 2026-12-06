@@ -1,6 +1,6 @@
 {
   "registry_version": "1.1.0",
-  "registry_status": "development_modules_ci_verified_environment_pending",
+  "registry_status": "ci_verified_deployment_prerequisites_pending",
   "last_verified": "2026-12-07",
   "control_plane": {
     "module_id": "world-engine-control-plane",
@@ -19,7 +19,7 @@
         "src/index.js",
         "wrangler.jsonc"
       ],
-      "status": "browser_ci_passed_not_deployed",
+      "status": "wrangler_dry_run_and_desktop_mobile_ci_passed_not_deployed",
       "integration_mode": "same_origin_api_proxy_via_cloudflare_service_binding",
       "depends_on": [
         "revenue-hub"
@@ -32,7 +32,8 @@
       "evidence": [
         "GitHub Actions browser smoke: desktop 1365x900 passed",
         "GitHub Actions browser smoke: mobile 390x844 passed",
-        "API persistence exercised with mocked authenticated service responses"
+        "API persistence exercised with mocked authenticated service responses",
+        "Wrangler deploy --dry-run passed; no Cloudflare deployment performed"
       ],
       "owner_approval_required": true
     },
@@ -47,7 +48,7 @@
         "test/worker.test.js",
         "test/d1_schema_test.py"
       ],
-      "status": "api_unit_and_sqlite_ci_passed_not_deployed",
+      "status": "worker_unit_and_d1_sqlite_ci_passed_not_deployed",
       "integration_mode": "private_cloudflare_worker_service_binding",
       "authentication": "Cloudflare Access RS256 JWT validation and verified subject-to-tenant membership mapping",
       "data_store": "Cloudflare D1; tenant-scoped workspace aggregate with optimistic revision and audit events",
@@ -60,7 +61,8 @@
       "evidence": [
         "GitHub Actions Worker syntax check passed",
         "8 Node.js API and tenant-safety tests passed",
-        "Python SQLite migration, tenant isolation, persistence and foreign-key tests passed"
+        "Python SQLite migration, tenant isolation, persistence and foreign-key tests passed",
+        "Latest Revenue Hub CI run passed after D1 schema test correction"
       ],
       "owner_approval_required": true
     },
