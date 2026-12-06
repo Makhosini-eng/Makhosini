@@ -17,7 +17,7 @@ This repository is the WORLD ENGINE control plane. Domain repositories remain in
 
 ## Registered development modules
 
-1. **CAPITAL KING Service Desk / Cloudflare app** — consumer branch `world-engine/revenue-hub-integration`; routes same-origin API calls through a Cloudflare service binding. Playwright browser smoke passed at desktop and mobile viewports.
+1. **CAPITAL KING Service Desk / Cloudflare app** — consumer branch `world-engine/revenue-hub-integration`; routes same-origin API calls through a Cloudflare service binding. Wrangler `deploy --dry-run` passed, and Playwright browser smoke passed at desktop and mobile viewports.
 2. **CAPITAL KING Revenue Hub** — provider branch `world-engine/revenue-hub-api`; Cloudflare Worker API, D1 migration, Access JWT verification, tenant membership resolution, revision-controlled workspace state and audit events. Node and SQLite schema tests passed.
 
 Both modules are registered as **CI-verified, not deployed**. Browser integration used mocked API responses. A live Cloudflare Access + service binding + D1 round-trip and live cross-tenant denial test remain mandatory before the lifecycle can advance to CONNECTED or APPROVED.
