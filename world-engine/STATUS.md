@@ -12,6 +12,10 @@
 - Added backward-compatible local data initialization for payment records and quotation statuses.
 - JavaScript syntax parsing passed for both the World Engine and updated Service Desk inline scripts.
 - Source scan of the World Engine found no external script tags or direct network API calls.
+- Initiative creation is now gated on an opportunity explicitly marked `Validated`; the source selector shows only validated opportunities.
+- Initiative approvals now link to a stable initiative ID rather than matching display names, preventing same-name initiatives from being approved accidentally.
+- Local-storage loading now normalizes each register to an array of object records; storage write failures display a warning rather than silently implying persistence.
+- Re-ran JavaScript syntax parsing after the workflow changes; all referenced static element IDs exist and the new validation/approval invariants are present in source.
 
 ## Not completed / not claimed
 - No real browser interaction test or Android device test.
