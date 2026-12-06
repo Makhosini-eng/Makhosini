@@ -27,3 +27,26 @@
 
 ## Production preservation
 All edits are confined to this isolated development branch. The production branch and deployed Worker were not changed. Do not merge or deploy until manual browser tests, security gates and explicit release approval are complete.
+
+
+## Functional validation run — 6 December 2026
+
+A synthetic interaction harness executed the application JavaScript against an isolated in-memory DOM and local-storage implementation. No real customer records or persistent browser profile were used.
+
+| Scenario | Result |
+|---|---|
+| Create opportunity | PASS |
+| Attempt initiative before validation | PASS — blocked, no initiative written |
+| Mark opportunity Validated | PASS |
+| Create initiative from validated opportunity | PASS |
+| Request approval and approve initiative | PASS |
+| Create separate request and reject it | PASS |
+| Re-initialize application and verify persistence | PASS |
+| Export JSON and inspect register counts | PASS |
+| Reset sandbox and re-initialize empty state | PASS |
+
+Export fixture counts: 1 opportunity, 1 initiative, 2 approval records, 0 impact records, 0 resource records. Reset removed the local-storage key; a fresh initialization rendered zero opportunities.
+
+Mobile source inspection: viewport meta tag present; breakpoint at 760px; metrics collapse to two columns; main layout and paired form fields collapse to one column. This is source-level responsive review only, not a real Chromium viewport screenshot or Android device test.
+
+Limitations: the interaction harness is not a full browser engine. Real browser rendering, keyboard/accessibility behaviour, mobile touch targets, cross-browser storage behaviour, and actual file download UX remain unverified. Continue to use synthetic data only.
