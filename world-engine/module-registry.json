@@ -63,12 +63,12 @@
       "evidence": [
         "GitHub Actions Worker syntax check passed",
         "Latest Revenue Hub CI run passed after D1 schema test correction",
-        "12 Node API, authentication/error-path and tenant-safety tests passed in GitHub Actions",
-        "5 Python SQLite tests passed: migration constraints, tenant isolation, audit scoping and persistence across database reopen"
+        "5 Python SQLite tests passed: migration constraints, tenant isolation, audit scoping and persistence across database reopen",
+        "13 Node API, cryptographic Access JWT, error-path and tenant-safety tests passed in GitHub Actions"
       ],
       "owner_approval_required": true,
-      "verified_commit": "92fbd25ce2392f429c0ff3e34ab6a6ed0eb6d3ec",
-      "ci_run_id": "47714051069"
+      "verified_commit": "a597cd610f683b0054b4c49750b575ad58041f02",
+      "ci_run_id": "47714232483"
     },
     {
       "module_id": "mining-intelligence",
