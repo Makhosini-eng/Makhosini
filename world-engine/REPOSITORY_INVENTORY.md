@@ -19,7 +19,7 @@
 - Main code: `src/worker.js`
 - D1 migration: `migrations/0001_init.sql`
 - API contract: `docs/API_AND_TENANT_MODEL.md`
-- Test evidence: Node API/tenant tests and Python SQLite migration/tenant isolation/persistence tests passed in GitHub Actions.
+- Test evidence: 13 Node API/JWT/error-path tests and 5 Python SQLite migration/tenant isolation/persistence tests passed in GitHub Actions.
 - Deployment: not performed; D1 and Access environment values remain placeholders.
 
 ### Cloudflare Service Desk application
