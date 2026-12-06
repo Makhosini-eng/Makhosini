@@ -60,9 +60,9 @@
       ],
       "evidence": [
         "GitHub Actions Worker syntax check passed",
-        "8 Node.js API and tenant-safety tests passed",
-        "Python SQLite migration, tenant isolation, persistence and foreign-key tests passed",
-        "Latest Revenue Hub CI run passed after D1 schema test correction"
+        "Latest Revenue Hub CI run passed after D1 schema test correction",
+        "12 Node API, authentication/error-path and tenant-safety tests passed in GitHub Actions",
+        "5 Python SQLite tests passed: migration constraints, tenant isolation, audit scoping and persistence across database reopen"
       ],
       "owner_approval_required": true
     },
