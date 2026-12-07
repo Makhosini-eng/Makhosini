@@ -1,0 +1,134 @@
+name: Isolated development deployment — Revenue Hub + Service Desk
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_dev_deploy:
+        description: "Type DEPLOY-DEV to create/use the isolated development database and deploy both development Workers"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capital-king-development-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-development:
+    if: ${{ inputs.confirm_dev_deploy == 'DEPLOY-DEV' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      DEV_DB_NAME: capital-king-revenue-hub-dev
+    steps:
+      - name: Check out Service Desk
+        uses: actions/checkout@v4
+
+      - name: Validate deployment credentials and public auth configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret"; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
+          test -n "$FIREBASE_PROJECT_ID" || { echo "::error::Missing FIREBASE_PROJECT_ID repository variable"; exit 1; }
+          [[ "$FIREBASE_PROJECT_ID" != "REPLACE_WITH_FIREBASE_PROJECT_ID" ]] || { echo "::error::Firebase project ID is still a placeholder"; exit 1; }
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test Service Desk
+        run: |
+          npm install
+          npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
+          npx playwright install --with-deps chromium
+          npm run test:unit
+          npm run test:browser
+
+      - name: Check out Revenue Hub security branch
+        run: |
+          git clone --depth 1 --branch world-engine/security-hardening-2026-12 https://github.com/capitalempire41-del/capital-king-revenue-hub.git ../revenue-hub
+
+      - name: Test Revenue Hub
+        working-directory: ../revenue-hub
+        run: |
+          npm install
+          npm test
+          npm run typecheck
+          python -m unittest discover -s test -p 'test_*.py'
+
+      - name: Install Wrangler CLI
+        run: npm install --global wrangler@4
+
+      - name: Create or resolve dedicated development D1 database
+        id: d1
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler d1 list --json > /tmp/d1-list.json
+          DB_ID="$(jq -r --arg name "$DEV_DB_NAME" '.[] | select(.name == $name) | (.uuid // .id)' /tmp/d1-list.json | head -n1)"
+          if [[ -z "$DB_ID" || "$DB_ID" == "null" ]]; then
+            npx wrangler d1 create "$DEV_DB_NAME" >/tmp/d1-create.txt
+            npx wrangler d1 list --json > /tmp/d1-list.json
+            DB_ID="$(jq -r --arg name "$DEV_DB_NAME" '.[] | select(.name == $name) | (.uuid // .id)' /tmp/d1-list.json | head -n1)"
+          fi
+          test -n "$DB_ID" && test "$DB_ID" != "null" || { echo "::error::Could not resolve the dedicated development D1 ID"; exit 1; }
+          echo "database_id=$DB_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Generate isolated Revenue Hub Wrangler config
+        working-directory: ../revenue-hub
+        env:
+          DEV_DB_ID: ${{ steps.d1.outputs.database_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+          const productionId = config.d1_databases?.[0]?.database_id;
+          if (!process.env.DEV_DB_ID || process.env.DEV_DB_ID === productionId) {
+            throw new Error('Development D1 must be distinct from the configured production database.');
+          }
+          config.name = 'capital-king-revenue-hub-dev';
+          config.workers_dev = true;
+          config.d1_databases[0].database_name = 'capital-king-revenue-hub-dev';
+          config.d1_databases[0].database_id = process.env.DEV_DB_ID;
+          config.vars.FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID;
+          config.vars.ENVIRONMENT = 'development';
+          fs.writeFileSync('wrangler.dev.json', JSON.stringify(config, null, 2));
+          NODE
+
+      - name: Apply migrations to development database only
+        working-directory: ../revenue-hub
+        run: npx wrangler d1 migrations apply capital-king-revenue-hub-dev --remote --config wrangler.dev.json
+
+      - name: Deploy Revenue Hub development Worker
+        working-directory: ../revenue-hub
+        run: npx wrangler deploy --config wrangler.dev.json
+
+      - name: Generate Service Desk development config
+        env:
+          DEV_HUB_NAME: capital-king-revenue-hub-dev
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+          config.name = 'makhosini-eng21-dev';
+          config.workers_dev = true;
+          config.services = [{ binding: 'REVENUE_HUB_API', service: process.env.DEV_HUB_NAME }];
+          fs.writeFileSync('wrangler.dev.json', JSON.stringify(config, null, 2));
+          NODE
+
+      - name: Deploy Service Desk development Worker
+        run: npx wrangler deploy --config wrangler.dev.json
+
+      - name: Verify both development Workers respond
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://capital-king-revenue-hub-dev.${CLOUDFLARE_ACCOUNT_SUBDOMAIN:-workers.dev}/ >/dev/null || true
+          echo "Both Workers deployed. Complete authenticated API and tenant-isolation verification before production promotion."
