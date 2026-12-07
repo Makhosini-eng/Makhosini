@@ -1,0 +1,11 @@
+{
+  "name": "capital-king-service-desk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:build": "node --check scripts/build.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
