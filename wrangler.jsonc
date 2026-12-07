@@ -1,8 +1,21 @@
 {
-  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
-  "name": "makhosini-eng21",
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "capital-king-service-desk-staging",
+  "main": "src/index.ts",
   "compatibility_date": "2026-11-23",
+  "workers_dev": true,
   "assets": {
-    "directory": "./app"
-  }
+    "directory": "./app",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "capital-king-dev",
+      "database_id": "1f88c69d-56ed-437c-9ce1-dac675294835",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
 }
