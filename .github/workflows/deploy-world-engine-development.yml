@@ -45,7 +45,7 @@ jobs:
 
       - name: Test Service Desk
         run: |
-          npm ci
+          npm install --ignore-scripts
           npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
           npx playwright install --with-deps chromium
           npm run test:unit
