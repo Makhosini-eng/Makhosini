@@ -70,6 +70,6 @@ Commits:
 CI:
 - Service Desk run 47795590365 — completed successfully.
 - Service Desk run 47795611059 — completed successfully.
-- Service Desk run 47795726372 — regression-test run; verify its final conclusion before treating the new test as passed.
+- Service Desk run 47795726372 — completed successfully, including the new deployment-workflow regression test.
 
 These CI jobs test the Service Desk package and its static workflow assertions. They do not execute the manual Cloudflare deployment workflow. Live D1 creation, Worker deployment, Firebase sign-in and tenant-isolation testing remain release blockers.
