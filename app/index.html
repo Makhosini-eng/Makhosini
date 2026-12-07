@@ -42,7 +42,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 <body>
 <header><div class="brand">CAPITAL KING <small>SMALL BUSINESS SERVICE DESK</small></div><p>Enquiries · Quotes · Jobs · Follow-ups</p></header>
 <main>
-<div class="notice"><strong>Prototype data warning:</strong> this version saves records in this browser only. Use fictional test data until a secure hosted database, backups, access controls and privacy process are implemented. No messages are sent automatically.</div>
+<div class="notice"><strong>Staging environment:</strong> records are loaded from the shared tenant database after Cloudflare Access authentication. Use test records until tenant membership, access policies, backups and security verification are complete. No messages are sent automatically.</div>
 <section class="stats">
 <div class="stat"><span>Open enquiries</span><strong id="statEnquiries">0</strong></div>
 <div class="stat"><span>Quotes prepared</span><strong id="statQuotes">0</strong></div>
@@ -104,15 +104,35 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 </main>
 <script>
 (() => {
-const KEY='capitalKingServiceDeskV1';
+let revision=0;
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(Number(n)||0);
 const today=()=>new Date().toISOString().slice(0,10);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db=load();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.enquiries)&&Array.isArray(x.quotes)&&Array.isArray(x.jobs)?x:{enquiries:[],quotes:[],jobs:[]}}catch{return{enquiries:[],quotes:[],jobs:[]}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function load(){return{enquiries:[],quotes:[],jobs:[]}}
+async function save(){
+  try{
+    const response=await fetch('/api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({state:db,expectedRevision:revision})});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok){$('storageStatus').textContent=payload.error==='REVISION_CONFLICT'?'Another user updated the records. Reload this page before making further changes.':'Save failed: '+(payload.error||response.status);return}
+    revision=payload.revision;
+    $('storageStatus').textContent='Connected · saved to shared tenant database · revision '+revision;
+    render();
+  }catch(e){$('storageStatus').textContent='Database connection failed. Changes have not been saved.'}
+}
+async function initialize(){
+  try{
+    const response=await fetch('/api/state',{headers:{'accept':'application/json'}});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok){$('storageStatus').textContent='Access/database unavailable: '+(payload.error||response.status);render();return}
+    db=payload.state;
+    revision=payload.revision;
+    $('storageStatus').textContent='Connected · shared tenant database · role '+payload.role+' · revision '+revision;
+    render();
+  }catch(e){$('storageStatus').textContent='Could not connect to the Service Desk backend.';render()}
+}
 function customerFor(id){return db.enquiries.find(x=>x.id===id)}
 function quoteFor(id){return db.quotes.find(x=>x.id===id)}
 function tab(name){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
@@ -150,8 +170,8 @@ function download(name,data,type){const a=document.createElement('a'),url=URL.cr
 $('exportJson').onclick=()=>download('capital-king-backup-'+today()+'.json',JSON.stringify(db,null,2),'application/json');
 $('exportCsv').onclick=()=>{const rows=[['Customer','Job','Amount ZAR','Due date','Status'],...db.jobs.map(j=>[j.customer,j.title,j.total,j.due,j.status])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download('capital-king-jobs-'+today()+'.csv',csv,'text/csv')};
 $('loadDemo').onclick=()=>{if(!confirm('Add fictional sample records to this browser?'))return;const a={id:uid(),customer:'Thandi Mokoena (SAMPLE)',phone:'000 000 0000',service:'Lawn care',details:'Fictional sample: mow and edge a small residential lawn.',date:today(),status:'Open'};const b={id:uid(),customer:'Musa Dlamini (SAMPLE)',phone:'000 000 0000',service:'Cleaning',details:'Fictional sample: once-off office cleaning.',date:today(),status:'Open'};db.enquiries.push(a,b);db.quotes.push({id:uid(),enquiryId:a.id,customer:a.customer,title:'Garden maintenance (SAMPLE)',lines:[{description:'Mowing and edging',amount:450},{description:'Green waste removal',amount:100}],total:550,date:today(),expiry:'',notes:'Fictional sample only'});save()};
-$('clearData').onclick=()=>{if(confirm('Permanently clear all CAPITAL KING records stored in this browser? Export a backup first if needed.')){db={enquiries:[],quotes:[],jobs:[]};localStorage.removeItem(KEY);render()}};
-render();
+$('clearData').onclick=()=>{if(confirm('Permanently clear all CAPITAL KING records stored in this browser? Export a backup first if needed.')){db={enquiries:[],quotes:[],jobs:[]};render()}};
+initialize();
 })();
 </script>
 </body></html>
