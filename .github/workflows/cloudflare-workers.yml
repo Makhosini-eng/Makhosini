@@ -24,6 +24,7 @@ jobs:
     name: Build and deploy staging Worker
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Staging-only pipeline; no D1 bindings are configured.
     steps:
       - name: Check out source
         uses: actions/checkout@v4
