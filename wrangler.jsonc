@@ -3,6 +3,6 @@
   "name": "capital-king-staging",
   "compatibility_date": "2026-12-07",
   "assets": {
-    "directory": "./app"
+    "directory": "./dist"
   }
 }
