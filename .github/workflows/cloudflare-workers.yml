@@ -6,7 +6,10 @@ on:
       - capital-king-staging
     paths:
       - "app/**"
+      - "scripts/**"
+      - "package.json"
       - "wrangler.jsonc"
+      - ".github/workflows/cloudflare-workers.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,14 +21,28 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy static Service Desk staging Worker
+    name: Build and deploy staging Worker
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Deploy to Cloudflare
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate build script
+        run: npm run check:build
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Build static application
+        run: npm run build
+
+      - name: Deploy staging Worker
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
