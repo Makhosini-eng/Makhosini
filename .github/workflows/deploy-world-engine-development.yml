@@ -45,7 +45,7 @@ jobs:
 
       - name: Test Service Desk
         run: |
-          npm install
+          npm ci
           npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
           npx playwright install --with-deps chromium
           npm run test:unit
@@ -58,13 +58,26 @@ jobs:
       - name: Test Revenue Hub
         working-directory: ../revenue-hub
         run: |
-          npm install
+          npm ci
           npm test
           npm run typecheck
           python -m unittest discover -s test -p 'test_*.py'
 
       - name: Install Wrangler CLI
         run: npm install --global wrangler@4
+
+      - name: Resolve Cloudflare Workers subdomain
+        id: cf
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESPONSE="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain")"
+          echo "$RESPONSE" | jq -e '.success == true' >/dev/null
+          SUBDOMAIN="$(echo "$RESPONSE" | jq -r '.result.subdomain // empty')"
+          test -n "$SUBDOMAIN" || { echo "::error::Cloudflare Workers subdomain is not configured for this account"; exit 1; }
+          echo "workers_subdomain=$SUBDOMAIN" >> "$GITHUB_OUTPUT"
 
       - name: Create or resolve dedicated development D1 database
         id: d1
@@ -126,9 +139,35 @@ jobs:
       - name: Deploy Service Desk development Worker
         run: npx wrangler deploy --config wrangler.dev.json
 
-      - name: Verify both development Workers respond
+      - name: Verify development endpoints and service binding
         shell: bash
+        env:
+          WORKERS_SUBDOMAIN: ${{ steps.cf.outputs.workers_subdomain }}
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error https://capital-king-revenue-hub-dev.${CLOUDFLARE_ACCOUNT_SUBDOMAIN:-workers.dev}/ >/dev/null || true
-          echo "Both Workers deployed. Complete authenticated API and tenant-isolation verification before production promotion."
+          HUB_URL="https://capital-king-revenue-hub-dev.${WORKERS_SUBDOMAIN}.workers.dev"
+          DESK_URL="https://makhosini-eng21-dev.${WORKERS_SUBDOMAIN}.workers.dev"
+
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error "$HUB_URL/health" >/tmp/hub-health.json; then break; fi
+            if [[ "$attempt" == "12" ]]; then echo "::error::Revenue Hub health endpoint did not become ready"; exit 1; fi
+            sleep 5
+          done
+          jq -e 'type == "object"' /tmp/hub-health.json >/dev/null
+
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error "$DESK_URL/" >/tmp/desk-home.html; then break; fi
+            if [[ "$attempt" == "12" ]]; then echo "::error::Service Desk web app did not become ready"; exit 1; fi
+            sleep 5
+          done
+          test -s /tmp/desk-home.html
+
+          STATUS="$(curl --silent --show-error -o /tmp/session-response.txt -w '%{http_code}' "$DESK_URL/api/v1/session")"
+          test "$STATUS" = "401" || {
+            echo "::error::Service binding smoke test expected unauthenticated 401, received $STATUS"
+            cat /tmp/session-response.txt
+            exit 1
+          }
+
+          echo "Development deployment smoke tests passed: Revenue Hub health, Service Desk assets, and Service Desk-to-Revenue-Hub API routing."
+          echo "This does not establish Firebase sign-in or cross-tenant isolation; those require authenticated integration tests before production promotion."
