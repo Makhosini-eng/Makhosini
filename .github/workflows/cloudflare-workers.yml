@@ -1,9 +1,9 @@
-name: Deploy CAPITAL KING Service Desk to Cloudflare Workers
+name: Deploy CAPITAL KING Service Desk staging Worker
 
 on:
   push:
     branches:
-      - capital-king-small-business-mvp
+      - capital-king-staging
     paths:
       - "app/**"
       - "wrangler.jsonc"
@@ -13,12 +13,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-worker-production
+  group: cloudflare-worker-staging
   cancel-in-progress: true
 
 jobs:
   deploy:
-    name: Deploy static Service Desk Worker
+    name: Deploy static Service Desk staging Worker
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
