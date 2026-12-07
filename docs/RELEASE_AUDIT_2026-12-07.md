@@ -46,3 +46,30 @@ Do not promote to production until all of the following are evidenced:
 
 ## Production safety
 The existing production Worker configuration and production D1 binding were not changed by this audit. No production deployment was initiated. No paid service or new external account commitment was made.
+
+
+## Follow-up audit and regression protection — 2026-12-07
+
+A second inspection found that the manual deployment workflow's Revenue Hub test step still contained two repository-incompatible commands:
+- `npm ci` although the Revenue Hub branch has no `package-lock.json`.
+- Python discovery pattern `test_*.py` although the actual file is `test/d1_schema_test.py`, which matches `*_test.py`.
+
+Both were corrected:
+- Revenue Hub dependency setup now uses `npm install --ignore-scripts`, matching the passing Revenue Hub CI job.
+- Python tests now use `python -m unittest discover -s test -p '*_test.py'`.
+
+The D1 re-resolution command was also checked and kept consistent with the jq `--arg name` variable on both the existing-database and newly-created-database paths.
+
+A new Service Desk regression test, `tests/deployment-workflow.test.mjs`, checks the Revenue Hub install command, Python test discovery pattern, development database naming and production-D1 separation guard.
+
+Commits:
+- `54841dfde581e0998f02aa4b3a6ebbb5ad2bb427` — make isolated deployment test Revenue Hub without a lockfile.
+- `0c1f12a23d004c30898874851d828f10bda50910` — fix D1 lookup jq argument.
+- `c0129ab6f9f0d16e243e2145e4c712bc325b5e1b` — add deployment workflow regression tests.
+
+CI:
+- Service Desk run 47795590365 — completed successfully.
+- Service Desk run 47795611059 — completed successfully.
+- Service Desk run 47795726372 — regression-test run; verify its final conclusion before treating the new test as passed.
+
+These CI jobs test the Service Desk package and its static workflow assertions. They do not execute the manual Cloudflare deployment workflow. Live D1 creation, Worker deployment, Firebase sign-in and tenant-isolation testing remain release blockers.
