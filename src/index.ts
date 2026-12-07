@@ -2,8 +2,9 @@ interface Env { DB: D1Database; ASSETS: Fetcher; ACCESS_TEAM_DOMAIN?: string; AC
 type Role = "owner" | "admin" | "agent" | "viewer";
 type Identity = { email: string; sub: string };
 type Membership = { tenant_id: string; role: Role; tenant_status: string };
+type AccessJwk = JsonWebKey & { kid?: string; kty?: string };
 const EMPTY = { enquiries: [], quotes: [], jobs: [] };
-let jwksCache: { issuer: string; expires: number; keys: JsonWebKey[] } | null = null;
+let jwksCache: { issuer: string; expires: number; keys: AccessJwk[] } | null = null;
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -21,11 +22,11 @@ function decodePart(value: string): Uint8Array {
   return Uint8Array.from(b, c => c.charCodeAt(0));
 }
 function decodeJson<T>(value: string): T { return JSON.parse(new TextDecoder().decode(decodePart(value))) as T; }
-async function getJwks(issuer: string): Promise<JsonWebKey[]> {
+async function getJwks(issuer: string): Promise<AccessJwk[]> {
   if (jwksCache?.issuer === issuer && jwksCache.expires > Date.now()) return jwksCache.keys;
   const response = await fetch(issuer + "/cdn-cgi/access/certs", { headers: { accept: "application/json" } });
   if (!response.ok) throw new Error("Access signing keys unavailable");
-  const body = await response.json() as { keys?: JsonWebKey[] };
+  const body = await response.json() as { keys?: AccessJwk[] };
   if (!Array.isArray(body.keys) || !body.keys.length) throw new Error("Access signing keys invalid");
   jwksCache = { issuer, expires: Date.now() + 300000, keys: body.keys };
   return body.keys;
