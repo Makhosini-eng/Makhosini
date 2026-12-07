@@ -1,0 +1,49 @@
+name: Service Desk staging validation and deployment
+
+on:
+  push:
+    branches: [service-desk-saas-staging]
+    paths:
+      - "src/**"
+      - "app/**"
+      - "migrations/**"
+      - "test/**"
+      - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
+      - "vitest.config.mts"
+      - "tsconfig.json"
+      - ".github/workflows/service-desk-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: service-desk-staging
+  cancel-in-progress: true
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Apply staging-only D1 migrations
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 migrations apply capital-king-dev --remote
+      - name: Deploy isolated staging Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
