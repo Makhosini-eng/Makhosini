@@ -89,7 +89,7 @@ jobs:
           if [[ -z "$DB_ID" || "$DB_ID" == "null" ]]; then
             npx wrangler d1 create "$DEV_DB_NAME" >/tmp/d1-create.txt
             npx wrangler d1 list --json > /tmp/d1-list.json
-            DB_ID="$(jq -r --arg name "$DEV_DB_NAME" '.[] | select(.name == $DEV_DB_NAME) | (.uuid // .id)' /tmp/d1-list.json | head -n1)"
+            DB_ID="$(jq -r --arg name "$DEV_DB_NAME" '.[] | select(.name == $name) | (.uuid // .id)' /tmp/d1-list.json | head -n1)"
           fi
           test -n "$DB_ID" && test "$DB_ID" != "null" || { echo "::error::Could not resolve the dedicated development D1 ID"; exit 1; }
           echo "database_id=$DB_ID" >> "$GITHUB_OUTPUT"
