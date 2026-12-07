@@ -64,11 +64,23 @@
         "GitHub Actions Worker syntax check passed",
         "Latest Revenue Hub CI run passed after D1 schema test correction",
         "5 Python SQLite tests passed: migration constraints, tenant isolation, audit scoping and persistence across database reopen",
-        "13 Node API, cryptographic Access JWT, error-path and tenant-safety tests passed in GitHub Actions"
+        "13 Node API, cryptographic Access JWT, error-path and tenant-safety tests passed in GitHub Actions",
+        "Dedicated D1 database created; wrangler.jsonc binds exact database ID and existing team domain; CI run 47746597943 passed",
+        "D1 migration applied in Cloudflare console; four tables verified; two-tenant synthetic SQL isolation and audit-scope checks passed; all QA fixtures cleaned",
+        "Live API authentication remains blocked: Zero Trust Free is $0/seat but activation requires a payment method; no payment details entered; existing Access app unchanged"
       ],
       "owner_approval_required": true,
       "verified_commit": "a597cd610f683b0054b4c49750b575ad58041f02",
-      "ci_run_id": "47714232483"
+      "ci_run_id": "47714232483",
+      "database": {
+        "name": "capital-king-revenue-hub",
+        "id": "ae4adb09-e574-4ddf-b126-5aec2340a3d2",
+        "migration": "migrations/0001_init.sql",
+        "status": "migrated-and-isolated-sql-qa-passed"
+      },
+      "config_commit": "5be1abb75524dfbddbd5937e7889dc4f52d44b0c",
+      "config_ci_run_id": "47746597943",
+      "access_status": "blocked-free-plan-activation-requires-payment-method"
     },
     {
       "module_id": "mining-intelligence",
