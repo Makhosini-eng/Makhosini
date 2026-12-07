@@ -1,46 +1,26 @@
-# CAPITAL KING Service Desk MVP
+# CAPITAL KING Service Desk
 
-A no-cost, browser-based first product for small service businesses: cleaning, lawn care, construction, and maintenance/repairs.
+The browser interface is now a client for the authenticated Service Desk staging API. It no longer writes business records to browser local storage.
 
-## Run it
+## Staging architecture
+- Static interface served by a dedicated Cloudflare Worker: `capital-king-service-desk-staging`.
+- Server-side persistence in Cloudflare D1 database `capital-king-dev`, binding `DB`.
+- Cloudflare Access JWT signature, issuer, audience, and expiry verification in the Worker.
+- Tenant membership and tenant status checked against D1 for every protected request.
+- Server-side role enforcement: owner/admin/agent can write; viewer is read-only.
+- Tenant state is scoped by a server-resolved tenant ID.
+- Optimistic revisions prevent silent overwrite of concurrent edits.
+- State writes and audit event inserts execute in one D1 batch.
+- No customer messages, email, WhatsApp, payments, or public posts are sent.
 
-1. Open `app/index.html` in a modern browser, or publish the `app/` folder using a static website host.
-2. Select **Load sample data** to explore the workflow with fictional records.
-3. Add an enquiry, prepare a quote with one or more priced line items, and convert an accepted quote into a job.
-4. Update job status from the Jobs view.
-5. Generate the daily report and export JSON/CSV backups from Data tools.
+## Important staging prerequisites
+The staging deployment is not open for customer use until a Cloudflare Access application is configured, the exact issuer and audience are set as Worker variables, and an owner membership is provisioned using a verified Access identity. Until then, protected API requests fail closed.
 
-No package installation, API key, paid subscription, or server is required for this prototype.
+Use synthetic test records only during staging. The current UI saves a tenant workspace snapshot; before production, replace this coarse-grained snapshot API with per-record CRUD and add full tenant-crossing and role-matrix integration tests.
 
-## What works
+## Verify
+- `npm install`
+- `npm test`
+- `npm run dev`
 
-- Enquiry capture with contact, service, description and date.
-- Quotation preparation with multiple line items and calculated totals in ZAR.
-- Quote preview, clearly marked as prepared and not sent.
-- Job creation from a saved quotation and status tracking.
-- Follow-up message drafts; the app does not send messages.
-- Daily operations summary.
-- JSON backup and jobs CSV export.
-- Fictional sample data and local data reset.
-
-## Important prototype limitations
-
-- Records are stored in the current browser's local storage on the current device. They do not sync between devices or users.
-- There is no login, role-based access, encrypted server database, automated backup, audit trail or multi-tenant isolation.
-- Do not enter real customer personal information, payment details, identity numbers, passwords or confidential business records.
-- Quotes are estimates generated from manually entered line items. The business owner must verify scope, quantities, rates, tax treatment, validity and terms before sending.
-- Follow-ups are drafts only. No WhatsApp, email, SMS, payment collection or other external action is connected.
-- This is a functional prototype, not yet a production-ready SaaS.
-
-## Before accepting real customers
-
-1. Add a secure backend and database with per-business tenant isolation.
-2. Add authentication, least-privilege access, server-side validation, rate limiting and audit logs.
-3. Add encrypted transport, secure secret management, backup/restore and retention/deletion controls.
-4. Define a privacy notice and lawful processing workflow appropriate to the business and applicable law (including South Africa's POPIA where relevant).
-5. Add tests, accessibility checks and security review.
-6. Add integrations only after explicit authorization and user-visible confirmation before sending messages or changing records.
-
-## Product direction
-
-The next milestone is a secure multi-user backend and a customer-ready quotation document. Keep all external communications in draft mode until a human approves each send.
+Deployment and D1 migration instructions are in `docs/SERVICE_DESK_SAAS_STAGING.md`.
