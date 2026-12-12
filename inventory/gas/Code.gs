@@ -125,7 +125,12 @@ function topProducts_(tenant){
  if(report.length)sh.getRange(sh.getLastRow()+1,1,report.length,5).setValues(report.map(r=>[tenant,new Date().toISOString(),r.id,r.name,r.sold]));return report;
 }
 function verifyPassword_(data){const password=String(data.password||"");if(!password||password.length>256)throw new Error("Inventory password is invalid.");const cfg=config_();if(!cfg.ACCESS_SALT||!cfg.ACCESS_HASH)throw new Error("Inventory password has not been configured.");return{passwordValid:constantEqual_(hashPassword_(password,cfg.ACCESS_SALT),cfg.ACCESS_HASH)};}
-function hashPassword_(password,salt){let value=salt+"|"+password;for(let i=0;i<10000;i++)value=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,value,Utilities.Charset.UTF_8));return value;}
+function hashPassword_(password,salt){
+ const block=salt+"\x00\x00\x00\x01";
+ let u=Utilities.computeHmacSha256Signature(block,password),derived=u.slice();
+ for(let i=1;i<100000;i++){u=Utilities.computeHmacSha256Signature(u,password);for(let j=0;j<derived.length;j++)derived[j]=derived[j]^u[j];}
+ return Utilities.base64Encode(derived);
+}
 function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});}catch(err){console.error("Email alert failed: "+err.message);}}
 function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()]);}
 function findRequest_(tenant,rid){const r=tenantRows_("Idempotency",tenant).find(x=>String(x[1])===rid);return r?{status:String(r[3]),resultJson:String(r[4]||"")}:null;}
