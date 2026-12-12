@@ -40,7 +40,7 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 1. Verify the Cloudflare account and the exact D1 ID for capital-king-dev. Do not attach production databases.
 2. Create or verify a dedicated staging Worker named capital-king-inventory-staging.
 3. Create a Cloudflare Access self-hosted application for the staging hostname and configure its JWT audience.
-4. Apply migrations/0001_identity_audit.sql to the verified development database.
+4. Apply migrations/0001_identity_audit.sql and migrations/0002_app_password_sessions.sql to the verified development database.
 5. Provision a tenant and memberships using actual Access email addresses. Example SQL (replace all placeholders):
    INSERT INTO tenants (id,name) VALUES ('YOUR_TENANT_UUID','Your business');
    INSERT INTO memberships (tenant_id,email,role,status) VALUES ('YOUR_TENANT_UUID','OWNER_EMAIL','owner','active');
