@@ -80,7 +80,7 @@ function dispatch_(req){
    const alert=result.alert||null;delete result.alert;
    audit_(tenant,rid,actor,a,entity_(a),result.id||d.productId||d.id||"","success",{result:result});
    completeRequest_(tenant,rid,result);SpreadsheetApp.flush();
-   if(alert)sendAlert_(alert);
+   if(alert&&!sendAlert_(alert)){resetAlertFlag_(tenant,alert.productId);audit_(tenant,rid,actor,"lowStockEmailFailed","product",alert.productId,"error",{emailDelivery:"failed"});}
    return result;
   }catch(err){audit_(tenant,rid,actor,a,entity_(a),d.id||d.productId||"","error",{message:err.message});throw err;}
  });
@@ -112,7 +112,7 @@ function createMovement_(tenant,d,actor){
  for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===String(d.productId)){row=i+1;break;}
  if(row<0)throw new Error("Product not found in this inventory.");const p=rows[row-1];if(bool_(p[9]))throw new Error("Archived products cannot receive movements.");
  const before=int_(p[7],0,"Current stock"),after=before+(type==="IN"?qty:-qty);if(after<0)throw new Error("Insufficient stock. Available: "+before+".");
- const min=int_(p[6],0,"Minimum stock"),wasLow=min>0&&before<=min,isLow=min>0&&after<=min,alert=!wasLow&&isLow&&!bool_(p[10])?{name:String(p[2]),stock:after,minimum:min}:null;
+ const min=int_(p[6],0,"Minimum stock"),isLow=min>0&&after<=min,alert=isLow&&!bool_(p[10])?{productId:String(p[1]),name:String(p[2]),stock:after,minimum:min}:null;
  const reason=String(d.reason||"");
  const allowed=type==="OUT"?["SALE","INTERNAL_USE","DAMAGE","OTHER"]:["PURCHASE","CUSTOMER_RETURN","TRANSFER","OTHER"];
  if(!allowed.includes(reason))throw new Error("Select a valid movement reason.");
@@ -138,7 +138,8 @@ function hashPassword_(password,salt){
  for(let i=1;i<100000;i++){u=Utilities.computeHmacSha256Signature(u,password);for(let j=0;j<derived.length;j++)derived[j]=derived[j]^u[j];}
  return Utilities.base64Encode(derived);
 }
-function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});}catch(err){console.error("Email alert failed: "+err.message);}}
+function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return false;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});return true;}catch(err){console.error("Email alert failed: "+err.message);return false;}}
+function resetAlertFlag_(tenant,productId){const sh=sheet_("Products"),rows=sh.getDataRange().getValues();for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===productId){sh.getRange(i+1,11).setValue(false);return;}}
 function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()].map(literal_));}
 function findRequest_(tenant,rid){const r=tenantRows_("Idempotency",tenant).find(x=>String(x[1])===rid);return r?{status:String(r[3]),resultJson:String(r[4]||"")}:null;}
 function beginRequest_(tenant,rid,action){sheet_("Idempotency").appendRow([tenant,rid,action,"PROCESSING","",new Date().toISOString(),new Date().toISOString()].map(literal_));}
