@@ -100,8 +100,9 @@ test("Product metadata edits preserve the existing stock quantity", () => {
 
 test("Low-stock alerts require a positive minimum and a downward threshold crossing", () => {
   assert.match(gas, /min>0&&after<=min/);
-  assert.match(gas, /alert=isLow&&!bool_\(p\[10\]\)/);
-  assert.match(gas, /resetAlertFlag_/);
+  assert.match(gas, /before>min&&after<=min/);
+  assert.match(gas, /String\(p\[10\]\)==="PENDING"/);
+  assert.match(gas, /markAlertSent_/);
   assert.match(gas, /if\(min===0\|\|!isLow\)/);
 });
 
