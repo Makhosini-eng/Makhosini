@@ -32,7 +32,7 @@ test("Write permissions distinguish operators from administrators", () => {
 
 test("Worker signs Apps Script payloads with HMAC and a timestamped nonce", () => {
   assert.match(worker, /name:"HMAC",hash:"SHA-256"/);
-  assert.match(worker, /ts\+"\\."\+nonce\+"\\."\+payload/);
+  assert.match(worker, /ts\+"\."\+nonce\+"\."\+payload/);
   assert.match(worker, /JSON\.stringify\(\{ts,nonce,sig,payload\}\)/);
 });
 
@@ -48,7 +48,8 @@ test("Inventory password is stored as a salted hash, not plaintext", () => {
   assert.match(gas, /ACCESS_SALT/);
   assert.match(gas, /ACCESS_HASH/);
   assert.match(gas, /function hashPassword_/);
-  assert.match(gas, /for\(let i=0;i<10000;i\+\+\)/);
+  assert.match(gas, /computeHmacSha256Signature/);
+  assert.match(gas, /for\(let i=1;i<100000;i\+\+\)/);
   assert.match(gas, /function verifyPassword_/);
 });
 
