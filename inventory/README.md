@@ -17,7 +17,9 @@ Mobile-first inventory application using Cloudflare Workers, Cloudflare Access a
 - public/sw.js: static-shell cache only
 - worker/index.js: Access JWT verification, membership checks, authorization and signed Apps Script calls
 - gas/Code.gs: Google Sheets inventory backend
-- migrations/0001_identity_audit.sql: D1 tenant, membership and audit schema
+- migrations/0001_identity_audit.sql and migrations/0002_app_password_sessions.sql: D1 identity, audit, lockout and session schemas
+- tests/security.test.mjs: static source-contract tests
+- package.json: Node test command
 - wrangler.example.jsonc: staging-only configuration template
 
 ## Roles
@@ -32,14 +34,14 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 1. Create a private Google Spreadsheet for this inventory workspace.
 2. Create a spreadsheet-bound Apps Script project and add gas/Code.gs.
 3. Run setupInventory() manually as the spreadsheet owner. Enter the exact tenant ID provisioned in D1, create the inventory passphrase (minimum 12 characters), and enter the alert email. The passphrase is stored in Configuration as a salted PBKDF2-HMAC-SHA256 hash; plaintext is not stored.
-4. In Apps Script Project Settings > Script Properties, set INVENTORY_HMAC_SECRET to a cryptographically random secret of at least 32 characters. To rotate the inventory passphrase, run resetInventoryPassword() as the spreadsheet owner and revoke existing app sessions in D1 with DELETE FROM app_sessions;.
+4. In Apps Script Project Settings > Script Properties, set INVENTORY_HMAC_SECRET to a cryptographically random secret of at least 32 characters. To rotate the inventory passphrase, run resetInventoryPassword() as the spreadsheet owner and revoke that tenant's existing app sessions in D1 with DELETE FROM app_sessions WHERE tenant_id='YOUR_TENANT_UUID';.
 5. Deploy as a Web App executing as the spreadsheet owner. The URL can be reachable publicly, but inventory operations require a valid Worker HMAC, fresh timestamp and unused nonce.
 6. Store the deployment URL as Worker secret GAS_WEB_APP_URL and the same HMAC value as Worker secret GAS_HMAC_SECRET.
 
 ## Cloudflare staging setup
 1. Verify the Cloudflare account and the exact D1 ID for capital-king-dev. Do not attach production databases.
 2. Create or verify a dedicated staging Worker named capital-king-inventory-staging.
-3. Create a Cloudflare Access self-hosted application for the staging hostname and configure its JWT audience.
+3. Create a Cloudflare Access self-hosted application for the entire staging hostname (including all API paths), allow only the intended identity provider/users, and configure its JWT audience.
 4. Apply migrations/0001_identity_audit.sql and migrations/0002_app_password_sessions.sql to the verified development database.
 5. Provision a tenant and memberships using actual Access email addresses. Example SQL (replace all placeholders):
    INSERT INTO tenants (id,name) VALUES ('YOUR_TENANT_UUID','Your business');
@@ -76,6 +78,9 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 - [ ] Low-stock alert fires once per downward crossing and can fire again after stock recovery and a new crossing.
 - [ ] API and Access responses are not cached.
 - [ ] Manual code entry works if BarcodeDetector is unavailable.
+
+## Source checks
+From the inventory directory, run npm test with Node.js 20 or later. These are static source-contract tests; they do not replace live Cloudflare Access, D1, Apps Script or concurrency acceptance tests.
 
 ## Suggested staging commands
 Run these only after the staging database ID, Access audience, Apps Script URL and secrets have been verified and deployment has been separately approved.
