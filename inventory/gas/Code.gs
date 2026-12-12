@@ -97,14 +97,14 @@ function saveProduct_(tenant,d){
  if(d.id)for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===String(d.id)){row=i+1;break;}
  const old=row>0?rows[row-1]:null,now=new Date().toISOString(),id=old?old[1]:Utilities.getUuid();
  const rec=[tenant,id,name,text_(d.sku,60,false),text_(d.barcode,120,false),text_(d.description,250,false),minimum,old?Number(old[7]):0,text_(d.supplierId,80,false),old?old[9]:false,old?old[10]:false,old?old[11]:now,now];
- if(row>0)sh.getRange(row,1,1,rec.length).setValues([rec]);else sh.appendRow(rec);return{id};
+ if(row>0)sh.getRange(row,1,1,rec.length).setValues([rec.map(literal_)]);else sh.appendRow(rec.map(literal_));return{id};
 }
 function saveSupplier_(tenant,d){
  const sh=sheet_("Suppliers"),rows=sh.getDataRange().getValues();let row=-1;
  if(d.id)for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===String(d.id)){row=i+1;break;}
  const old=row>0?rows[row-1]:null,now=new Date().toISOString(),id=old?old[1]:Utilities.getUuid();
  const rec=[tenant,id,text_(d.name,120,true),text_(d.phone,50,false),text_(d.email,120,false),text_(d.notes,250,false),old?old[6]:false,old?old[7]:now,now];
- if(row>0)sh.getRange(row,1,1,rec.length).setValues([rec]);else sh.appendRow(rec);return{id};
+ if(row>0)sh.getRange(row,1,1,rec.length).setValues([rec.map(literal_)]);else sh.appendRow(rec.map(literal_));return{id};
 }
 function createMovement_(tenant,d,actor){
  const type=String(d.type||"");if(type!=="IN"&&type!=="OUT")throw new Error("Movement type must be IN or OUT.");
@@ -116,7 +116,7 @@ function createMovement_(tenant,d,actor){
  const reason=String(d.reason||"");
  const allowed=type==="OUT"?["SALE","INTERNAL_USE","DAMAGE","OTHER"]:["PURCHASE","CUSTOMER_RETURN","TRANSFER","OTHER"];
  if(!allowed.includes(reason))throw new Error("Select a valid movement reason.");
- sheet_("Movements").appendRow([tenant,Utilities.getUuid(),String(d.requestId),type,String(p[1]),String(p[2]),qty,before,after,text_(d.note,200,false),reason,actor.email,new Date().toISOString()]);
+ sheet_("Movements").appendRow([tenant,Utilities.getUuid(),String(d.requestId),type,String(p[1]),String(p[2]),qty,before,after,text_(d.note,200,false),reason,actor.email,new Date().toISOString()].map(literal_));
  sh.getRange(row,8).setValue(after);
  if(min===0||!isLow)sh.getRange(row,11).setValue(false);else if(alert)sh.getRange(row,11).setValue(true);
  return{stockBefore:before,stockAfter:after,alert};
@@ -129,7 +129,7 @@ function topProducts_(tenant){
  const sums={};tenantRows_("Movements",tenant).forEach(r=>{if(r[3]==="OUT"&&r[10]==="SALE"){const id=String(r[4]);if(!sums[id])sums[id]={id,name:String(r[5]),sold:0};sums[id].sold+=Number(r[6]||0);}});
  const report=Object.keys(sums).map(k=>sums[k]).sort((a,b)=>b.sold-a.sold),sh=sheet_("Reports"),rows=sh.getDataRange().getValues();
  for(let i=rows.length;i>=2;i--)if(rows[i-1][0]===tenant)sh.deleteRow(i);
- if(report.length)sh.getRange(sh.getLastRow()+1,1,report.length,5).setValues(report.map(r=>[tenant,new Date().toISOString(),r.id,r.name,r.sold]));return report;
+ if(report.length)sh.getRange(sh.getLastRow()+1,1,report.length,5).setValues(report.map(r=>[tenant,new Date().toISOString(),r.id,r.name,r.sold].map(literal_)));return report;
 }
 function verifyPassword_(data){const password=String(data.password||"");if(!password||password.length>256)throw new Error("Inventory password is invalid.");const cfg=config_();if(!cfg.ACCESS_SALT||!cfg.ACCESS_HASH)throw new Error("Inventory password has not been configured.");return{passwordValid:constantEqual_(hashPassword_(password,cfg.ACCESS_SALT),cfg.ACCESS_HASH)};}
 function hashPassword_(password,salt){
@@ -139,9 +139,9 @@ function hashPassword_(password,salt){
  return Utilities.base64Encode(derived);
 }
 function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});}catch(err){console.error("Email alert failed: "+err.message);}}
-function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()]);}
+function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()].map(literal_));}
 function findRequest_(tenant,rid){const r=tenantRows_("Idempotency",tenant).find(x=>String(x[1])===rid);return r?{status:String(r[3]),resultJson:String(r[4]||"")}:null;}
-function beginRequest_(tenant,rid,action){sheet_("Idempotency").appendRow([tenant,rid,action,"PROCESSING","",new Date().toISOString(),new Date().toISOString()]);}
+function beginRequest_(tenant,rid,action){sheet_("Idempotency").appendRow([tenant,rid,action,"PROCESSING","",new Date().toISOString(),new Date().toISOString()].map(literal_));}
 function completeRequest_(tenant,rid,result){const sh=sheet_("Idempotency"),r=sh.getDataRange().getValues();for(let i=1;i<r.length;i++)if(r[i][0]===tenant&&r[i][1]===rid){sh.getRange(i+1,4,1,4).setValues([["COMPLETED",JSON.stringify(result),r[i][5],new Date().toISOString()]]);return;}throw new Error("Idempotency journal entry disappeared.");}
 function tenantRows_(name,tenant){const sh=sheet_(name);if(sh.getLastRow()<2)return[];return sh.getRange(2,1,sh.getLastRow()-1,SHEETS[name].length).getValues().filter(r=>r[0]===tenant);}
 function product_(r){return{id:String(r[1]),name:String(r[2]),sku:String(r[3]||""),barcode:String(r[4]||""),description:String(r[5]||""),minimum:Number(r[6]||0),stock:Number(r[7]||0),supplierId:String(r[8]||""),archived:bool_(r[9])};}
@@ -150,10 +150,11 @@ function entity_(a){return a.toLowerCase().includes("supplier")?"supplier":a.toL
 function role_(r,allowed){if(!allowed.includes(r))throw new Error("Insufficient permissions.");}
 function sheet_(n){const s=SpreadsheetApp.getActive().getSheetByName(n);if(!s)throw new Error("Missing sheet "+n+". Run setupInventory().");return s;}
 function config_(){const r=sheet_("Configuration").getDataRange().getValues(),o={};for(let i=1;i<r.length;i++)o[String(r[i][0])]=String(r[i][1]);return o;}
-function setConfig_(k,v){const s=sheet_("Configuration"),r=s.getDataRange().getValues();for(let i=1;i<r.length;i++)if(r[i][0]===k){s.getRange(i+1,2).setValue(String(v));return;}s.appendRow([k,String(v)]);}
+function setConfig_(k,v){const s=sheet_("Configuration"),r=s.getDataRange().getValues();for(let i=1;i<r.length;i++)if(r[i][0]===k){s.getRange(i+1,2).setValue(literal_(String(v)));return;}s.appendRow([literal_(k),literal_(String(v))]);}
 function locked_(fn){const l=LockService.getScriptLock();if(!l.tryLock(LOCK_MS))throw new Error("Inventory is busy. Retry with the same request ID.");try{return fn();}finally{l.releaseLock();}}
 function int_(v,min,label){const n=Number(v);if(!Number.isSafeInteger(n)||n<min)throw new Error(label+" must be a whole number "+(min===0?"of zero or more":"greater than zero")+".");return n;}
 function text_(v,max,required){const s=String(v??"").trim();if(required&&!s)throw new Error("A required field is missing.");if(s.length>max)throw new Error("Text exceeds the maximum length of "+max+".");return s;}
+function literal_(v){return typeof v==="string"&&/^[=+\-@\t\r]/.test(v)?"'"+v:v;}
 function bool_(v){return v===true||String(v).toLowerCase()==="true";}
 function constantEqual_(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
 function output_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
