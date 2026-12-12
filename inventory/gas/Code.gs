@@ -117,7 +117,7 @@ function archive_(tenant,name,id){
 }
 function recent_(tenant){return tenantRows_("Movements",tenant).slice(-100).reverse().map(r=>({date:String(r[12]),type:String(r[3]),productName:String(r[5]),quantity:Number(r[6]),reason:String(r[10]),user:String(r[11])}));}
 function topProducts_(tenant){
- const sums={};tenantRows_("Movements",tenant).forEach(r=>{if(r[3]==="OUT"&&r[10]==="SALE"){}const id=String(r[4]);if(!sums[id])sums[id]={id,name:String(r[5]),sold:0};sums[id].sold+=Number(r[6]||0);}});
+ const sums={};tenantRows_("Movements",tenant).forEach(r=>{if(r[3]==="OUT"&&r[10]==="SALE"){const id=String(r[4]);if(!sums[id])sums[id]={id,name:String(r[5]),sold:0};sums[id].sold+=Number(r[6]||0);}});
  const report=Object.keys(sums).map(k=>sums[k]).sort((a,b)=>b.sold-a.sold),sh=sheet_("Reports"),rows=sh.getDataRange().getValues();
  for(let i=rows.length;i>=2;i--)if(rows[i-1][0]===tenant)sh.deleteRow(i);
  if(report.length)sh.getRange(sh.getLastRow()+1,1,report.length,5).setValues(report.map(r=>[tenant,new Date().toISOString(),r.id,r.name,r.sold]));return report;
