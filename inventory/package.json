@@ -1,0 +1,11 @@
+{
+  "name": "private-inventory-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/security.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
