@@ -41,7 +41,11 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 2. Create or verify a dedicated staging Worker named capital-king-inventory-staging.
 3. Create a Cloudflare Access self-hosted application for the staging hostname and configure its JWT audience.
 4. Apply migrations/0001_identity_audit.sql to the verified development database.
-5. Provision a tenant and memberships using actual Access email addresses. Membership administration must be performed by an administrator, not the public app.
+5. Provision a tenant and memberships using actual Access email addresses. Example SQL (replace all placeholders):
+   INSERT INTO tenants (id,name) VALUES ('YOUR_TENANT_UUID','Your business');
+   INSERT INTO memberships (tenant_id,email,role,status) VALUES ('YOUR_TENANT_UUID','OWNER_EMAIL','owner','active');
+   INSERT INTO memberships (tenant_id,email,role,status) VALUES ('YOUR_TENANT_UUID','OPERATOR_EMAIL','operator','active');
+   Run this only against the verified development D1 database. Membership administration must be performed by an administrator, not the public app.
 6. Configure Worker secrets GAS_WEB_APP_URL and GAS_HMAC_SECRET. Configure APP_ORIGIN, ACCESS_TEAM_DOMAIN and ACCESS_AUD in the Worker environment.
 7. Populate the staging config with the verified D1 ID and staging hostname. Do not deploy until the values and Access policy have been checked.
 
@@ -52,6 +56,7 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 - Low-stock email is triggered when stock crosses from above the minimum to at/below a positive minimum. The alert flag resets after stock recovers above the minimum.
 - The PWA caches only its static shell. Authenticated API responses, identity endpoints and user data are not cached.
 - Camera scanning requires HTTPS and browser permission. BarcodeDetector support varies; manual code entry remains available.
+- Authentication is delegated to Cloudflare Access and its configured identity provider. This application does not implement a separate password screen or independently enforce a five-failed-password-attempt lockout. Configure the identity provider's account protection/lockout policy to meet the required threshold before production use.
 - PWA installation support varies by browser. The manifest includes an SVG icon; verify installability on the target Android browser.
 
 ## Acceptance checklist
@@ -69,6 +74,15 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 - [ ] Low-stock alert fires once per downward crossing and can fire again after stock recovery and a new crossing.
 - [ ] API and Access responses are not cached.
 - [ ] Manual code entry works if BarcodeDetector is unavailable.
+
+## Suggested staging commands
+Run these only after the staging database ID, Access audience, Apps Script URL and secrets have been verified and deployment has been separately approved.
+
+1. Copy wrangler.example.jsonc to wrangler.jsonc and replace the placeholder D1 ID and staging values.
+2. From the inventory directory, apply the migration with: npx wrangler d1 migrations apply capital-king-dev --remote.
+3. Add the Worker secrets individually: npx wrangler secret put GAS_WEB_APP_URL and npx wrangler secret put GAS_HMAC_SECRET.
+4. Deploy the staging Worker with: npx wrangler deploy.
+5. Verify Access login, membership denial, role boundaries and inventory acceptance tests before entering real stock.
 
 ## Deployment status
 Source files are committed to the development branch only. No Cloudflare Worker deployment, D1 binding/migration execution, Apps Script deployment or production change is performed by these source commits.
