@@ -1,0 +1,11 @@
+{
+ "name":"Private Inventory Management",
+ "short_name":"Inventory",
+ "description":"Secure inventory management",
+ "start_url":"/",
+ "scope":"/",
+ "display":"standalone",
+ "background_color":"#f4f6fa",
+ "theme_color":"#101b2c",
+ "icons":[{"src":"/inventory-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
