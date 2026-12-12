@@ -22,7 +22,7 @@ export default {async fetch(request,env){
 }};
 async function routeApi(request,url,env,identity,member){
  const reads={"/api/bootstrap":"bootstrap","/api/movements/recent":"recentMovements","/api/reports/top-products":"topProducts"};
- if(request.method==="GET"&&reads[url.pathname])return json(await callAppsScript(env,member,identity,reads[url.pathname],{}),200,request,env);
+ if(request.method==="GET"&&reads[url.pathname]){const result=await callAppsScript(env,member,identity,reads[url.pathname],{});if(url.pathname==="/api/bootstrap"){result.role=member.role;result.email=identity.email;}return json(result,200,request,env);}
  if(request.method!=="POST")return json({error:"Method not allowed."},405,request,env);
  const input=await request.json().catch(()=>null);
  if(!input||typeof input!=="object"||Array.isArray(input))return json({error:"Invalid JSON request."},400,request,env);
@@ -73,12 +73,11 @@ async function resolveMembership(email,env){
 async function callAppsScript(env,member,identity,action,data){
  if(!env.GAS_WEB_APP_URL||!env.GAS_HMAC_SECRET)throw httpError(503,"Inventory integration is not configured.");
  const ts=String(Math.floor(Date.now()/1000)),nonce=crypto.randomUUID();
- const body=JSON.stringify({action,tenantId:member.tenant_id,actor:{email:identity.email,role:member.role},data});
+ const payload=JSON.stringify({action,tenantId:member.tenant_id,actor:{email:identity.email,role:member.role},data});
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.GAS_HMAC_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
- const sig=bytesToBase64(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+nonce+"."+body))));
- // Apps Script doPost exposes URL parameters, not arbitrary request headers.
- const endpoint=new URL(env.GAS_WEB_APP_URL);endpoint.searchParams.set("ts",ts);endpoint.searchParams.set("nonce",nonce);endpoint.searchParams.set("sig",sig);
- const response=await fetch(endpoint.toString(),{method:"POST",headers:{"content-type":"application/json"},body});
+ const sig=bytesToBase64(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+nonce+"."+payload))));
+ const envelope=JSON.stringify({ts,nonce,sig,payload});
+ const response=await fetch(env.GAS_WEB_APP_URL,{method:"POST",headers:{"content-type":"application/json"},body:envelope});
  const result=await response.json().catch(()=>null);
  if(!result||!response.ok||result.ok===false)throw httpError(502,result&&result.error?result.error:"Inventory backend returned an invalid response.");
  return result;
