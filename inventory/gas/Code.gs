@@ -29,7 +29,7 @@ function setupInventory(){
  });
  if(!config_().TENANT_ID){const tenant=Browser.inputBox("Tenant ID","Enter the exact tenant ID provisioned in Cloudflare D1.",Browser.Buttons.OK_CANCEL);if(!tenant||tenant==="cancel")throw new Error("Setup cancelled.");setConfig_("TENANT_ID",tenant.trim());}
  if(!config_().ACCESS_SALT||!config_().ACCESS_HASH){const password=Browser.inputBox("Inventory access password","Create a strong inventory passphrase (minimum 12 characters). Only a salted, iterated hash will be stored.",Browser.Buttons.OK_CANCEL);if(!password||password==="cancel"||password.length<12)throw new Error("Inventory password must contain at least 12 characters. Run setupInventory() again.");const salt=Utilities.getUuid()+Utilities.getUuid();setConfig_("ACCESS_SALT",salt);setConfig_("ACCESS_HASH",hashPassword_(password,salt));}
- if(!config_().ALERT_EMAIL){const email=Browser.inputBox("Alert email","Enter the inventory manager email address.",Browser.Buttons.OK_CANCEL);if(email&&email!=="cancel")setConfig_("ALERT_EMAIL",email.trim());}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(config_().ALERT_EMAIL||"")){const email=Browser.inputBox("Alert email","Enter a valid inventory manager email address.",Browser.Buttons.OK_CANCEL);if(!email||email==="cancel"||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))throw new Error("A valid alert email address is required.");setConfig_("ALERT_EMAIL",email.trim());}
  return "Inventory sheets are ready. Set INVENTORY_HMAC_SECRET in Script Properties before deployment.";
 }
 function resetInventoryPassword(){
@@ -88,7 +88,7 @@ function dispatch_(req){
 function bootstrap_(tenant){
  const allProducts=tenantRows_("Products",tenant).map(product_),products=allProducts.filter(p=>!p.archived),suppliers=tenantRows_("Suppliers",tenant).map(supplier_);
  const month=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),"yyyy-MM"),moves=tenantRows_("Movements",tenant);
- const monthOut=moves.filter(r=>r[3]==="OUT"&&String(r[12]).slice(0,7)===month).reduce((s,r)=>s+Number(r[6]||0),0);
+ const monthOut=moves.filter(r=>r[3]==="OUT"&&Utilities.formatDate(new Date(r[12]),Session.getScriptTimeZone(),"yyyy-MM")===month).reduce((s,r)=>s+Number(r[6]||0),0);
  const low=products.filter(p=>p.minimum>0&&p.stock<=p.minimum);
  return{products:allProducts,suppliers,dashboard:{productCount:products.length,units:products.reduce((s,p)=>s+p.stock,0),lowStock:low.length,monthOut,lowItems:low.map(p=>({id:p.id,name:p.name,stock:p.stock,minimum:p.minimum}))}};
 }
@@ -138,6 +138,7 @@ function hashPassword_(password,salt){
  for(let i=1;i<100000;i++){u=Utilities.computeHmacSha256Signature(u,password);for(let j=0;j<derived.length;j++)derived[j]=derived[j]^u[j];}
  return Utilities.base64Encode(derived);
 }
+function authorizeEmailAlerts(){const email=config_().ALERT_EMAIL;if(!email)throw new Error("Configure ALERT_EMAIL first.");return "Email alerts authorized. Remaining daily recipient quota: "+MailApp.getRemainingDailyQuota();}
 function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return false;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});return true;}catch(err){console.error("Email alert failed: "+err.message);return false;}}
 function resetAlertFlag_(tenant,productId){const sh=sheet_("Products"),rows=sh.getDataRange().getValues();for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===productId){sh.getRange(i+1,11).setValue(false);return;}}
 function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()].map(literal_));}
