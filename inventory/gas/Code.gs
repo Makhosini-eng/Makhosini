@@ -80,7 +80,7 @@ function dispatch_(req){
    const alert=result.alert||null;delete result.alert;
    audit_(tenant,rid,actor,a,entity_(a),result.id||d.productId||d.id||"","success",{result:result});
    completeRequest_(tenant,rid,result);SpreadsheetApp.flush();
-   if(alert&&!sendAlert_(alert)){resetAlertFlag_(tenant,alert.productId);audit_(tenant,rid,actor,"lowStockEmailFailed","product",alert.productId,"error",{emailDelivery:"failed"});}
+   if(alert){if(sendAlert_(alert))markAlertSent_(tenant,alert.productId);else audit_(tenant,rid,actor,"lowStockEmailFailed","product",alert.productId,"error",{emailDelivery:"pending_retry"});}
    return result;
   }catch(err){audit_(tenant,rid,actor,a,entity_(a),d.id||d.productId||"","error",{message:err.message});throw err;}
  });
@@ -112,13 +112,13 @@ function createMovement_(tenant,d,actor){
  for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===String(d.productId)){row=i+1;break;}
  if(row<0)throw new Error("Product not found in this inventory.");const p=rows[row-1];if(bool_(p[9]))throw new Error("Archived products cannot receive movements.");
  const before=int_(p[7],0,"Current stock"),after=before+(type==="IN"?qty:-qty);if(after<0)throw new Error("Insufficient stock. Available: "+before+".");
- const min=int_(p[6],0,"Minimum stock"),isLow=min>0&&after<=min,alert=isLow&&!bool_(p[10])?{productId:String(p[1]),name:String(p[2]),stock:after,minimum:min}:null;
+ const min=int_(p[6],0,"Minimum stock"),isLow=min>0&&after<=min,crossed=min>0&&before>min&&after<=min,pending=String(p[10])==="PENDING",alert=(crossed||(isLow&&pending))?{productId:String(p[1]),name:String(p[2]),stock:after,minimum:min}:null;
  const reason=String(d.reason||"");
  const allowed=type==="OUT"?["SALE","INTERNAL_USE","DAMAGE","OTHER"]:["PURCHASE","CUSTOMER_RETURN","TRANSFER","OTHER"];
  if(!allowed.includes(reason))throw new Error("Select a valid movement reason.");
  sheet_("Movements").appendRow([tenant,Utilities.getUuid(),String(d.requestId),type,String(p[1]),String(p[2]),qty,before,after,text_(d.note,200,false),reason,actor.email,new Date().toISOString()].map(literal_));
  sh.getRange(row,8).setValue(after);
- if(min===0||!isLow)sh.getRange(row,11).setValue(false);else if(alert)sh.getRange(row,11).setValue(true);
+ if(min===0||!isLow)sh.getRange(row,11).setValue(false);else if(alert)sh.getRange(row,11).setValue("PENDING");
  return{stockBefore:before,stockAfter:after,alert};
 }
 function archive_(tenant,name,id){
@@ -140,7 +140,7 @@ function hashPassword_(password,salt){
 }
 function authorizeEmailAlerts(){const email=config_().ALERT_EMAIL;if(!email)throw new Error("Configure ALERT_EMAIL first.");return "Email alerts authorized. Remaining daily recipient quota: "+MailApp.getRemainingDailyQuota();}
 function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return false;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});return true;}catch(err){console.error("Email alert failed: "+err.message);return false;}}
-function resetAlertFlag_(tenant,productId){const sh=sheet_("Products"),rows=sh.getDataRange().getValues();for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===productId){sh.getRange(i+1,11).setValue(false);return;}}
+function markAlertSent_(tenant,productId){const sh=sheet_("Products"),rows=sh.getDataRange().getValues();for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===productId){sh.getRange(i+1,11).setValue(true);return;}}
 function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()].map(literal_));}
 function findRequest_(tenant,rid){const r=tenantRows_("Idempotency",tenant).find(x=>String(x[1])===rid);return r?{status:String(r[3]),resultJson:String(r[4]||"")}:null;}
 function beginRequest_(tenant,rid,action){sheet_("Idempotency").appendRow([tenant,rid,action,"PROCESSING","",new Date().toISOString(),new Date().toISOString()].map(literal_));}
