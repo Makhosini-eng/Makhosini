@@ -7,6 +7,7 @@ const gas = await readFile(new URL("../gas/Code.gs", import.meta.url), "utf8");
 const ui = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/0001_identity_audit.sql", import.meta.url), "utf8");
+const authMigration = await readFile(new URL("../migrations/0002_app_password_sessions.sql", import.meta.url), "utf8");
 
 test("Cloudflare Access JWT signature, issuer, audience and expiry are checked", () => {
   assert.match(worker, /cf-access-jwt-assertion/);
@@ -40,6 +41,31 @@ test("Apps Script verifies HMAC, freshness and nonce replay", () => {
   assert.match(gas, /Request timestamp expired/);
   assert.match(gas, /Request signature is invalid/);
   assert.match(gas, /already been used/);
+});
+
+
+test("Inventory password is stored as a salted hash, not plaintext", () => {
+  assert.match(gas, /ACCESS_SALT/);
+  assert.match(gas, /ACCESS_HASH/);
+  assert.match(gas, /function hashPassword_/);
+  assert.match(gas, /for\(let i=0;i<10000;i\+\+\)/);
+  assert.match(gas, /function verifyPassword_/);
+});
+
+test("Five failed inventory password attempts trigger a temporary lockout", () => {
+  assert.match(worker, /MAX_PASSWORD_FAILURES=5/);
+  assert.match(worker, /LOCKOUT_SECONDS=900/);
+  assert.match(worker, /failed_attempts/);
+  assert.match(worker, /locked_until/);
+  assert.match(worker, /Five failed attempts/);
+  assert.match(authMigration, /CREATE TABLE IF NOT EXISTS auth_attempts/);
+  assert.match(authMigration, /CREATE TABLE IF NOT EXISTS app_sessions/);
+});
+
+test("Inventory sessions are short-lived and use an HttpOnly Secure cookie", () => {
+  assert.match(worker, /APP_SESSION_SECONDS=21600/);
+  assert.match(worker, /HttpOnly; Secure; SameSite=Strict/);
+  assert.match(worker, /function requireAppSession/);
 });
 
 test("Spreadsheet reads are tenant-scoped", () => {
