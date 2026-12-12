@@ -28,6 +28,7 @@ function setupInventory(){
   sh.setFrozenRows(1);sh.getRange(1,1,sh.getMaxRows(),headers.length).setNumberFormat("@");
  });
  if(!config_().TENANT_ID){const tenant=Browser.inputBox("Tenant ID","Enter the exact tenant ID provisioned in Cloudflare D1.",Browser.Buttons.OK_CANCEL);if(!tenant||tenant==="cancel")throw new Error("Setup cancelled.");setConfig_("TENANT_ID",tenant.trim());}
+ if(!config_().ACCESS_SALT||!config_().ACCESS_HASH){const password=Browser.inputBox("Inventory access password","Create a strong inventory passphrase (minimum 12 characters). Only a salted, iterated hash will be stored.",Browser.Buttons.OK_CANCEL);if(!password||password==="cancel"||password.length<12)throw new Error("Inventory password must contain at least 12 characters. Run setupInventory() again.");const salt=Utilities.getUuid()+Utilities.getUuid();setConfig_("ACCESS_SALT",salt);setConfig_("ACCESS_HASH",hashPassword_(password,salt));}
  if(!config_().ALERT_EMAIL){const email=Browser.inputBox("Alert email","Enter the inventory manager email address.",Browser.Buttons.OK_CANCEL);if(email&&email!=="cancel")setConfig_("ALERT_EMAIL",email.trim());}
  return "Inventory sheets are ready. Set INVENTORY_HMAC_SECRET in Script Properties before deployment.";
 }
@@ -53,6 +54,7 @@ function verify_(e){
 }
 function dispatch_(req){
  const a=String(req.action||""),d=req.data,actor=req.actor,tenant=req.tenantId;
+ if(a==="verifyPassword"){role_(actor.role,["viewer","operator","admin","owner"]);return verifyPassword_(d);}
  if(["bootstrap","recentMovements","topProducts"].includes(a)){role_(actor.role,["viewer","operator","admin","owner"]);if(a==="bootstrap")return locked_(()=>bootstrap_(tenant));if(a==="recentMovements")return locked_(()=>({movements:recent_(tenant)}));return locked_(()=>({products:topProducts_(tenant)}));}
  const rid=String(d.requestId||"");if(!/^[A-Za-z0-9-]{16,100}$/.test(rid))throw new Error("A valid request ID is required.");
  if(["saveProduct","saveSupplier","createMovement"].includes(a))role_(actor.role,["operator","admin","owner"]);
@@ -122,6 +124,8 @@ function topProducts_(tenant){
  for(let i=rows.length;i>=2;i--)if(rows[i-1][0]===tenant)sh.deleteRow(i);
  if(report.length)sh.getRange(sh.getLastRow()+1,1,report.length,5).setValues(report.map(r=>[tenant,new Date().toISOString(),r.id,r.name,r.sold]));return report;
 }
+function verifyPassword_(data){const password=String(data.password||"");if(!password||password.length>256)throw new Error("Inventory password is invalid.");const cfg=config_();if(!cfg.ACCESS_SALT||!cfg.ACCESS_HASH)throw new Error("Inventory password has not been configured.");return{passwordValid:constantEqual_(hashPassword_(password,cfg.ACCESS_SALT),cfg.ACCESS_HASH)};}
+function hashPassword_(password,salt){let value=salt+"|"+password;for(let i=0;i<10000;i++)value=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,value,Utilities.Charset.UTF_8));return value;}
 function sendAlert_(a){const email=config_().ALERT_EMAIL;if(!email)return;try{MailApp.sendEmail({to:email,subject:"Low stock alert: "+a.name,body:"The product crossed its minimum stock threshold.\n\nProduct: "+a.name+"\nCurrent stock: "+a.stock+"\nMinimum: "+a.minimum});}catch(err){console.error("Email alert failed: "+err.message);}}
 function audit_(tenant,rid,actor,action,type,id,outcome,details){sheet_("AuditLog").appendRow([tenant,Utilities.getUuid(),rid,actor.email,actor.role,action,type,String(id),outcome,JSON.stringify(details||{}),new Date().toISOString()]);}
 function findRequest_(tenant,rid){const r=tenantRows_("Idempotency",tenant).find(x=>String(x[1])===rid);return r?{status:String(r[3]),resultJson:String(r[4]||"")}:null;}
