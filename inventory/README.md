@@ -55,7 +55,8 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 - The Google Sheet is the inventory system of record. Each row is scoped by tenant ID; use a separate spreadsheet and Apps Script deployment per tenant.
 - Google Sheets does not provide SQL transactions. LockService serializes script writes; the Idempotency journal prevents retries from applying the same request twice. A PROCESSING journal row after an interrupted execution requires administrator reconciliation before a new request ID is used.
 - Stock changes only through validated movements. Product metadata edits preserve stock. Negative stock is rejected.
-- Low-stock email is triggered when stock crosses from above the minimum to at/below a positive minimum. The alert flag resets after stock recovers above the minimum.
+- User-supplied strings that begin with spreadsheet formula characters are escaped as literal text before being written to Sheets.
+- Low-stock email is triggered when stock crosses from above the minimum to at/below a positive minimum. The alert flag resets after stock recovers above the minimum. If email delivery fails, the flag is reset and the next stock event retries the notification.
 - The PWA caches only its static shell. Authenticated API responses, identity endpoints and user data are not cached.
 - Camera scanning requires HTTPS and browser permission. BarcodeDetector support varies; manual code entry remains available.
 - Authentication requires both Cloudflare Access identity verification and the inventory passphrase stored as a salted PBKDF2-HMAC-SHA256 hash in Configuration. Five incorrect inventory passphrases lock that email identity for 15 minutes; the counter resets after the lock expires. The app session is an HttpOnly, Secure, SameSite=Strict cookie valid for six hours.
