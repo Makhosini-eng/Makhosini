@@ -104,8 +104,8 @@ test("Sales ranking counts only stock-outs classified as SALE", () => {
 });
 
 test("D1 schema enforces role values and unique tenant request audit IDs", () => {
-  assert.match(migration, /CHECK \(role IN \('owner','admin','operator','viewer'\)\)/);
-  assert.match(migration, /UNIQUE \(tenant_id, request_id\)/);
+  assert.match(migration, /CHECK\(role IN \('owner','admin','operator','viewer'\)\)/);
+  assert.match(migration, /UNIQUE\(tenant_id,request_id\)/);
 });
 
 test("Service worker never caches authenticated API or Access identity routes", () => {
