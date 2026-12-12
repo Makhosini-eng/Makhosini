@@ -37,7 +37,7 @@ async function routeApi(request,url,env,identity,member){
  };
  const route=routes[url.pathname];
  if(!route)return json({error:"Route not found."},404,request,env);
- if(!route.roles.includes(member.role))return json({error:"Your role cannot perform this operation."},403,request,env);
+ if(!route.roles.includes(member.role)){await writeAudit(env,{tenantId:member.tenant_id,email:identity.email,role:member.role,action:route.action,entityType:route.entity,entityId:String(input.id||input.productId||""),requestId,outcome:"denied",details:{reason:"role_not_permitted"}});return json({error:"Your role cannot perform this operation."},403,request,env);}
  const payload={...input};delete payload.tenantId;delete payload.role;delete payload.actor;
  const result=await callAppsScript(env,member,identity,route.action,payload);
  await writeAudit(env,{tenantId:member.tenant_id,email:identity.email,role:member.role,action:route.action,entityType:route.entity,entityId:String(payload.id||payload.productId||""),requestId,outcome:"success",details:{replayed:Boolean(result.replayed)}});
@@ -68,7 +68,10 @@ async function getJwks(team){
 }
 async function resolveMembership(email,env){
  if(!env.DB)throw httpError(503,"Identity database is not configured.");
- return env.DB.prepare("SELECT m.tenant_id,m.role,m.status AS member_status,t.status AS tenant_status FROM memberships m JOIN tenants t ON t.id=m.tenant_id WHERE lower(m.email)=? LIMIT 1").bind(email).first().then(row=>row&&row.member_status==="active"?row:null);
+ const result=await env.DB.prepare("SELECT m.tenant_id,m.role,m.status AS member_status,t.status AS tenant_status FROM memberships m JOIN tenants t ON t.id=m.tenant_id WHERE lower(m.email)=? LIMIT 2").bind(email).all();
+ const rows=(result.results||[]).filter(row=>row.member_status==="active");
+ if(rows.length>1)throw httpError(409,"This identity has multiple inventory memberships. A server-side workspace selection must be configured.");
+ return rows.length===1?rows[0]:null;
 }
 async function callAppsScript(env,member,identity,action,data){
  if(!env.GAS_WEB_APP_URL||!env.GAS_HMAC_SECRET)throw httpError(503,"Inventory integration is not configured.");
