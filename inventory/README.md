@@ -1,0 +1,74 @@
+# Private Inventory Management System
+
+Mobile-first inventory application using Cloudflare Workers, Cloudflare Access and D1 for identity/authorization, with Google Apps Script and Google Sheets for inventory records.
+
+## Architecture
+1. Cloudflare Access authenticates the user and injects a signed JWT.
+2. The Worker verifies the JWT signature, issuer, audience and expiry.
+3. The Worker resolves email membership and role in D1. Browser-supplied tenant IDs and roles are ignored.
+4. The Worker signs each server-to-server request to Apps Script using HMAC-SHA256.
+5. Apps Script verifies the timestamp, nonce, signature and configured tenant before accessing Sheets.
+6. Apps Script uses LockService, an idempotency journal, movement history and an audit log.
+7. D1 records a second audit event for successful write requests.
+
+## Files
+- public/index.html: responsive user interface
+- public/manifest.webmanifest and public/inventory-icon.svg: PWA metadata and icon
+- public/sw.js: static-shell cache only
+- worker/index.js: Access JWT verification, membership checks, authorization and signed Apps Script calls
+- gas/Code.gs: Google Sheets inventory backend
+- migrations/0001_identity_audit.sql: D1 tenant, membership and audit schema
+- wrangler.example.jsonc: staging-only configuration template
+
+## Roles
+- owner: all operations
+- admin: all inventory operations and archiving
+- operator: read, create/edit and record movements; cannot archive
+- viewer: read-only
+
+Memberships are provisioned in D1 by an administrator. Never expose membership administration through an unauthenticated route.
+
+## Google Apps Script setup
+1. Create a private Google Spreadsheet for this inventory workspace.
+2. Create a spreadsheet-bound Apps Script project and add gas/Code.gs.
+3. Run setupInventory() manually as the spreadsheet owner. Enter the exact tenant ID provisioned in D1 and the alert email.
+4. In Apps Script Project Settings > Script Properties, set INVENTORY_HMAC_SECRET to a cryptographically random secret of at least 32 characters.
+5. Deploy as a Web App executing as the spreadsheet owner. The URL can be reachable publicly, but inventory operations require a valid Worker HMAC, fresh timestamp and unused nonce.
+6. Store the deployment URL as Worker secret GAS_WEB_APP_URL and the same HMAC value as Worker secret GAS_HMAC_SECRET.
+
+## Cloudflare staging setup
+1. Verify the Cloudflare account and the exact D1 ID for capital-king-dev. Do not attach production databases.
+2. Create or verify a dedicated staging Worker named capital-king-inventory-staging.
+3. Create a Cloudflare Access self-hosted application for the staging hostname and configure its JWT audience.
+4. Apply migrations/0001_identity_audit.sql to the verified development database.
+5. Provision a tenant and memberships using actual Access email addresses. Membership administration must be performed by an administrator, not the public app.
+6. Configure Worker secrets GAS_WEB_APP_URL and GAS_HMAC_SECRET. Configure APP_ORIGIN, ACCESS_TEAM_DOMAIN and ACCESS_AUD in the Worker environment.
+7. Populate the staging config with the verified D1 ID and staging hostname. Do not deploy until the values and Access policy have been checked.
+
+## Reliability and limitations
+- The Google Sheet is the inventory system of record. Each row is scoped by tenant ID; use a separate spreadsheet and Apps Script deployment per tenant.
+- Google Sheets does not provide SQL transactions. LockService serializes script writes; the Idempotency journal prevents retries from applying the same request twice. A PROCESSING journal row after an interrupted execution requires administrator reconciliation before a new request ID is used.
+- Stock changes only through validated movements. Product metadata edits preserve stock. Negative stock is rejected.
+- Low-stock email is triggered when stock crosses from above the minimum to at/below a positive minimum. The alert flag resets after stock recovers above the minimum.
+- The PWA caches only its static shell. Authenticated API responses, identity endpoints and user data are not cached.
+- Camera scanning requires HTTPS and browser permission. BarcodeDetector support varies; manual code entry remains available.
+- PWA installation support varies by browser. The manifest includes an SVG icon; verify installability on the target Android browser.
+
+## Acceptance checklist
+- [ ] Valid Access JWT accepted; missing, expired, wrong-audience and invalid-signature JWT rejected.
+- [ ] Unknown and suspended memberships denied.
+- [ ] Viewer cannot write; operator cannot archive; admin/owner can archive.
+- [ ] Client-supplied tenant ID and role ignored.
+- [ ] Cross-tenant record lookup denied.
+- [ ] Stock never becomes negative; quantities are positive integers.
+- [ ] Minimum zero does not trigger a low-stock alert.
+- [ ] Duplicate request ID does not duplicate a movement.
+- [ ] Product metadata edits never change stock.
+- [ ] Concurrent writes serialize.
+- [ ] Audit events contain actor, role, action, entity, request ID and timestamp.
+- [ ] Low-stock alert fires once per downward crossing and can fire again after stock recovery and a new crossing.
+- [ ] API and Access responses are not cached.
+- [ ] Manual code entry works if BarcodeDetector is unavailable.
+
+## Deployment status
+Source files are committed to the development branch only. No Cloudflare Worker deployment, D1 binding/migration execution, Apps Script deployment or production change is performed by these source commits.
