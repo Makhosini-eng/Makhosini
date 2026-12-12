@@ -53,7 +53,7 @@ function verify_(e){
 }
 function dispatch_(req){
  const a=String(req.action||""),d=req.data,actor=req.actor,tenant=req.tenantId;
- if(["bootstrap","recentMovements","topProducts"].includes(a)){role_(actor.role,["viewer","operator","admin","owner"]);if(a==="bootstrap")return bootstrap_(tenant);if(a==="recentMovements")return{movements:recent_(tenant)};return{products:topProducts_(tenant)};}
+ if(["bootstrap","recentMovements","topProducts"].includes(a)){role_(actor.role,["viewer","operator","admin","owner"]);if(a==="bootstrap")return locked_(()=>bootstrap_(tenant));if(a==="recentMovements")return locked_(()=>({movements:recent_(tenant)}));return locked_(()=>({products:topProducts_(tenant)}));}
  const rid=String(d.requestId||"");if(!/^[A-Za-z0-9-]{16,100}$/.test(rid))throw new Error("A valid request ID is required.");
  if(["saveProduct","saveSupplier","createMovement"].includes(a))role_(actor.role,["operator","admin","owner"]);
  else if(["archiveProduct","archiveSupplier"].includes(a))role_(actor.role,["admin","owner"]);else throw new Error("Unknown action.");
