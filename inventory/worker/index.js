@@ -33,7 +33,8 @@ async function unlockInventory(request,env,identity,member){
  if(attempt&&Number(attempt.locked_until||0)>now)return json({error:"Inventory access is temporarily locked. Try again later."},423,request,env);
  const result=await callAppsScript(env,member,identity,"verifyPassword",{password});
  if(!result.passwordValid){
-  const count=Number(attempt&&attempt.failed_attempts||0)+1,lockedUntil=count>=MAX_PASSWORD_FAILURES?now+LOCKOUT_SECONDS:null;
+  const priorFailures=attempt&&Number(attempt.locked_until||0)>0&&Number(attempt.locked_until)<=now?0:Number(attempt&&attempt.failed_attempts||0);
+  const count=priorFailures+1,lockedUntil=count>=MAX_PASSWORD_FAILURES?now+LOCKOUT_SECONDS:null;
   await env.DB.prepare("INSERT INTO auth_attempts(tenant_id,email,failed_attempts,locked_until,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(tenant_id,email) DO UPDATE SET failed_attempts=excluded.failed_attempts,locked_until=excluded.locked_until,updated_at=excluded.updated_at")
    .bind(member.tenant_id,identity.email,Math.min(count,MAX_PASSWORD_FAILURES),lockedUntil,new Date().toISOString()).run();
   await writeAudit(env,{tenantId:member.tenant_id,email:identity.email,role:member.role,action:"unlock",entityType:"session",entityId:"",requestId,outcome:"denied",details:{failedAttempts:Math.min(count,MAX_PASSWORD_FAILURES)}});
