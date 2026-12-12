@@ -135,3 +135,8 @@ test("Frontend has responsive mobile navigation and reduced-motion support", () 
 test("Frontend contains no hard-coded authentication or HMAC secrets", () => {
   assert.doesNotMatch(ui, /GAS_HMAC_SECRET|INVENTORY_HMAC_SECRET|ACCESS_AUD/);
 });
+
+
+test("Inventory session cookie is parsed when Access cookies precede it", () => {
+  assert.match(worker, /match\\(\\/\\(\\?:\\^\\|;\\\\s\\*\\)inv_session=/);
+});
