@@ -1,0 +1,9 @@
+{
+ "$schema":"https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+ "name":"capital-king-inventory-staging",
+ "main":"worker/index.js",
+ "compatibility_date":"2026-12-12",
+ "assets":{"directory":"./public","binding":"ASSETS"},
+ "d1_databases":[{"binding":"DB","database_name":"capital-king-dev","database_id":"REPLACE_ONLY_AFTER_LIVE_DATABASE_ID_VERIFICATION","migrations_dir":"./migrations"}],
+ "vars":{"APP_ORIGIN":"https://REPLACE_WITH_STAGING_HOST","ACCESS_TEAM_DOMAIN":"https://REPLACE_WITH_TEAM.cloudflareaccess.com","ACCESS_AUD":"REPLACE_WITH_ACCESS_APPLICATION_AUD"}
+}
