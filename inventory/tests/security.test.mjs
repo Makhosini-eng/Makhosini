@@ -138,5 +138,5 @@ test("Frontend contains no hard-coded authentication or HMAC secrets", () => {
 
 
 test("Inventory session cookie is parsed when Access cookies precede it", () => {
-  assert.match(worker, /match\\(\\/\\(\\?:\\^\\|;\\\\s\\*\\)inv_session=/);
+  assert.ok(worker.includes('match(/(?:^|;\\s*)inv_session='));
 });
