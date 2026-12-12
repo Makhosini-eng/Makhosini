@@ -48,14 +48,14 @@ async function unlockInventory(request,env,identity,member){
  return json({ok:true,email:identity.email,expiresAt:expires},200,request,env,headers);
 }
 async function requireAppSession(request,env,identity,member){
- const cookie=request.headers.get("cookie")||"",match=cookie.match(/(?:^|;\\s*)inv_session=([^;]+)/);
+ const cookie=request.headers.get("cookie")||"",match=cookie.match(/(?:^|;\s*)inv_session=([^;]+)/);
  if(!match)throw httpError(401,"Enter the inventory password to unlock this workspace.");
  const hash=await sha256Hex(decodeURIComponent(match[1])),now=Math.floor(Date.now()/1000);
  const session=await env.DB.prepare("SELECT token_hash FROM app_sessions WHERE token_hash=? AND tenant_id=? AND email=? AND expires_at>?").bind(hash,member.tenant_id,identity.email,now).first();
  if(!session)throw httpError(401,"Inventory session expired. Enter the inventory password again.");
 }
 async function logoutInventory(request,env,identity,member){
- const cookie=request.headers.get("cookie")||"",match=cookie.match(/(?:^|;\\s*)inv_session=([^;]+)/);
+ const cookie=request.headers.get("cookie")||"",match=cookie.match(/(?:^|;\s*)inv_session=([^;]+)/);
  if(match){const hash=await sha256Hex(decodeURIComponent(match[1]));await env.DB.prepare("DELETE FROM app_sessions WHERE token_hash=? AND tenant_id=? AND email=?").bind(hash,member.tenant_id,identity.email).run();}
  return json({ok:true},200,request,env,{"set-cookie":"inv_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
 }
