@@ -88,6 +88,12 @@ test("Stock cannot go negative and movement quantities are whole positive intege
   assert.match(gas, /stockBefore/);
 });
 
+test("Formula-leading user strings are escaped before spreadsheet writes", () => {
+  assert.match(gas, /function literal_/);
+  assert.match(gas, /\^\[=\+\\-@\\t\\r\]/);
+  assert.match(gas, /rec\.map\(literal_\)/);
+});
+
 test("Product metadata edits preserve the existing stock quantity", () => {
   assert.match(gas, /old\?Number\(old\[7\]\):0/);
 });
