@@ -31,8 +31,8 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 ## Google Apps Script setup
 1. Create a private Google Spreadsheet for this inventory workspace.
 2. Create a spreadsheet-bound Apps Script project and add gas/Code.gs.
-3. Run setupInventory() manually as the spreadsheet owner. Enter the exact tenant ID provisioned in D1 and the alert email.
-4. In Apps Script Project Settings > Script Properties, set INVENTORY_HMAC_SECRET to a cryptographically random secret of at least 32 characters.
+3. Run setupInventory() manually as the spreadsheet owner. Enter the exact tenant ID provisioned in D1, create the inventory passphrase (minimum 12 characters), and enter the alert email. The passphrase is stored in Configuration as a salted PBKDF2-HMAC-SHA256 hash; plaintext is not stored.
+4. In Apps Script Project Settings > Script Properties, set INVENTORY_HMAC_SECRET to a cryptographically random secret of at least 32 characters. To rotate the inventory passphrase, run resetInventoryPassword() as the spreadsheet owner and revoke existing app sessions in D1 with DELETE FROM app_sessions;.
 5. Deploy as a Web App executing as the spreadsheet owner. The URL can be reachable publicly, but inventory operations require a valid Worker HMAC, fresh timestamp and unused nonce.
 6. Store the deployment URL as Worker secret GAS_WEB_APP_URL and the same HMAC value as Worker secret GAS_HMAC_SECRET.
 
@@ -56,11 +56,13 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 - Low-stock email is triggered when stock crosses from above the minimum to at/below a positive minimum. The alert flag resets after stock recovers above the minimum.
 - The PWA caches only its static shell. Authenticated API responses, identity endpoints and user data are not cached.
 - Camera scanning requires HTTPS and browser permission. BarcodeDetector support varies; manual code entry remains available.
-- Authentication is delegated to Cloudflare Access and its configured identity provider. This application does not implement a separate password screen or independently enforce a five-failed-password-attempt lockout. Configure the identity provider's account protection/lockout policy to meet the required threshold before production use.
+- Authentication requires both Cloudflare Access identity verification and the inventory passphrase stored as a salted PBKDF2-HMAC-SHA256 hash in Configuration. Five incorrect inventory passphrases lock that email identity for 15 minutes; the counter resets after the lock expires. The app session is an HttpOnly, Secure, SameSite=Strict cookie valid for six hours.
 - PWA installation support varies by browser. The manifest includes an SVG icon; verify installability on the target Android browser.
 
 ## Acceptance checklist
 - [ ] Valid Access JWT accepted; missing, expired, wrong-audience and invalid-signature JWT rejected.
+- [ ] Five failed inventory passphrase attempts lock the identity for 15 minutes; expired lockouts reset.
+- [ ] App sessions are HttpOnly, Secure, expire after six hours and are revoked on logout.
 - [ ] Unknown and suspended memberships denied.
 - [ ] Viewer cannot write; operator cannot archive; admin/owner can archive.
 - [ ] Client-supplied tenant ID and role ignored.
