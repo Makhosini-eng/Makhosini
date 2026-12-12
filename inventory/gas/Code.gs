@@ -32,6 +32,13 @@ function setupInventory(){
  if(!config_().ALERT_EMAIL){const email=Browser.inputBox("Alert email","Enter the inventory manager email address.",Browser.Buttons.OK_CANCEL);if(email&&email!=="cancel")setConfig_("ALERT_EMAIL",email.trim());}
  return "Inventory sheets are ready. Set INVENTORY_HMAC_SECRET in Script Properties before deployment.";
 }
+function resetInventoryPassword(){
+ const password=Browser.inputBox("Reset inventory password","Enter a new strong passphrase (minimum 12 characters).",Browser.Buttons.OK_CANCEL);
+ if(!password||password==="cancel"||password.length<12)throw new Error("Inventory password must contain at least 12 characters.");
+ const salt=Utilities.getUuid()+Utilities.getUuid();
+ setConfig_("ACCESS_SALT",salt);setConfig_("ACCESS_HASH",hashPassword_(password,salt));
+ return "Inventory password updated. Revoke existing app sessions in the staging D1 database to force all users to unlock again.";
+}
 function doGet(){return ContentService.createTextOutput("Private Inventory backend. Signed POST requests only.");}
 function doPost(e){
  try{const req=verify_(e),result=dispatch_(req);return output_({ok:true,...result});}
