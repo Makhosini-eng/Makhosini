@@ -36,7 +36,8 @@ Memberships are provisioned in D1 by an administrator. Never expose membership a
 3. Run setupInventory() manually as the spreadsheet owner. Enter the exact tenant ID provisioned in D1, create the inventory passphrase (minimum 12 characters), and enter the alert email. The passphrase is stored in Configuration as a salted PBKDF2-HMAC-SHA256 hash; plaintext is not stored.
 4. In Apps Script Project Settings > Script Properties, set INVENTORY_HMAC_SECRET to a cryptographically random secret of at least 32 characters. To rotate the inventory passphrase, run resetInventoryPassword() as the spreadsheet owner and revoke that tenant's existing app sessions in D1 with DELETE FROM app_sessions WHERE tenant_id='YOUR_TENANT_UUID';.
 5. Deploy as a Web App executing as the spreadsheet owner. The URL can be reachable publicly, but inventory operations require a valid Worker HMAC, fresh timestamp and unused nonce.
-6. Store the deployment URL as Worker secret GAS_WEB_APP_URL and the same HMAC value as Worker secret GAS_HMAC_SECRET.
+6. Run authorizeEmailAlerts() once in the Apps Script editor and approve the MailApp permission.
+7. Store the deployment URL as Worker secret GAS_WEB_APP_URL and the same HMAC value as Worker secret GAS_HMAC_SECRET.
 
 ## Cloudflare staging setup
 1. Verify the Cloudflare account and the exact D1 ID for capital-king-dev. Do not attach production databases.
