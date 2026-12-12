@@ -72,7 +72,7 @@ function saveInitialConfig(data){
  const tenant=String(data&&data.tenantId||"").trim(),password=String(data&&data.password||""),email=String(data&&data.alertEmail||"").trim();
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenant))throw new Error("Enter the valid staging tenant UUID.");
  if(password.length<12||password.length>256)throw new Error("Passphrase must be between 12 and 256 characters.");
- if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email))throw new Error("Enter a valid alert email.");
+ if(email.indexOf("@")<=0||email.lastIndexOf(".")<=email.indexOf("@")+1||email.indexOf(" ")!==-1)throw new Error("Enter a valid alert email.");
  const cfg=config_();
  if(cfg.TENANT_ID&&cfg.TENANT_ID!==tenant)throw new Error("A different tenant ID is already configured. No settings were changed.");
  if(cfg.ACCESS_HASH||cfg.ACCESS_SALT)throw new Error("An inventory password is already configured. Use the secure password reset action.");
