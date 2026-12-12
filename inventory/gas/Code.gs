@@ -8,7 +8,7 @@
  */
 const SHEETS={
  Products:["tenantId","id","name","sku","barcode","description","minimum","stock","supplierId","archived","alertSent","createdAt","updatedAt"],
- Movements:["tenantId","id","requestId","type","productId","productName","quantity","stockBefore","stockAfter","note","actorEmail","createdAt"],
+ Movements:["tenantId","id","requestId","type","productId","productName","quantity","stockBefore","stockAfter","note","reason","actorEmail","createdAt"],
  Suppliers:["tenantId","id","name","phone","email","notes","archived","createdAt","updatedAt"],
  Configuration:["key","value"],
  Reports:["tenantId","generatedAt","productId","productName","unitsSold"],
@@ -40,10 +40,10 @@ function verify_(e){
  if(!e||!e.postData||!e.postData.contents)throw new Error("Missing request body.");
  const secret=PropertiesService.getScriptProperties().getProperty("INVENTORY_HMAC_SECRET");
  if(!secret||secret.length<32)throw new Error("Backend signing secret is not configured.");
- const params=e.parameter||{},ts=String(params.ts||""),nonce=String(params.nonce||""),sig=String(params.sig||"");
- if(!/^\d{10}$/.test(ts)||!/^[a-f0-9-]{20,80}$/i.test(nonce)||!sig)throw new Error("Missing signed request metadata.");
+ const envelope=JSON.parse(e.postData.contents),ts=String(envelope.ts||""),nonce=String(envelope.nonce||""),sig=String(envelope.sig||""),body=String(envelope.payload||"");
+ if(!/^\d{10}$/.test(ts)||!/^[a-f0-9-]{20,80}$/i.test(nonce)||!sig||!body)throw new Error("Missing signed request metadata.");
  if(Math.abs(Math.floor(Date.now()/1000)-Number(ts))>MAX_AGE)throw new Error("Request timestamp expired.");
- const body=e.postData.contents,expected=Utilities.base64Encode(Utilities.computeHmacSha256Signature(ts+"."+nonce+"."+body,secret));
+ const expected=Utilities.base64Encode(Utilities.computeHmacSha256Signature(ts+"."+nonce+"."+body,secret));
  if(!constantEqual_(expected,sig))throw new Error("Request signature is invalid.");
  const cache=CacheService.getScriptCache(),key="inv_nonce_"+nonce;if(cache.get(key))throw new Error("Request nonce has already been used.");cache.put(key,"1",MAX_AGE);
  const req=JSON.parse(body);if(!req||!req.tenantId||!req.actor||!req.data)throw new Error("Invalid signed request.");
@@ -77,11 +77,11 @@ function dispatch_(req){
  });
 }
 function bootstrap_(tenant){
- const products=tenantRows_("Products",tenant).map(product_).filter(p=>!p.archived),suppliers=tenantRows_("Suppliers",tenant).map(supplier_);
+ const allProducts=tenantRows_("Products",tenant).map(product_),products=allProducts.filter(p=>!p.archived),suppliers=tenantRows_("Suppliers",tenant).map(supplier_);
  const month=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),"yyyy-MM"),moves=tenantRows_("Movements",tenant);
- const monthOut=moves.filter(r=>r[3]==="OUT"&&String(r[11]).slice(0,7)===month).reduce((s,r)=>s+Number(r[6]||0),0);
+ const monthOut=moves.filter(r=>r[3]==="OUT"&&String(r[12]).slice(0,7)===month).reduce((s,r)=>s+Number(r[6]||0),0);
  const low=products.filter(p=>p.minimum>0&&p.stock<=p.minimum);
- return{products,suppliers,dashboard:{productCount:products.length,units:products.reduce((s,p)=>s+p.stock,0),lowStock:low.length,monthOut,lowItems:low.map(p=>({id:p.id,name:p.name,stock:p.stock,minimum:p.minimum}))}};
+ return{products:allProducts,suppliers,dashboard:{productCount:products.length,units:products.reduce((s,p)=>s+p.stock,0),lowStock:low.length,monthOut,lowItems:low.map(p=>({id:p.id,name:p.name,stock:p.stock,minimum:p.minimum}))}};
 }
 function saveProduct_(tenant,d){
  const name=text_(d.name,120,true),minimum=int_(d.minimum,0,"Minimum stock"),sh=sheet_("Products"),rows=sh.getDataRange().getValues();let row=-1;
@@ -104,7 +104,10 @@ function createMovement_(tenant,d,actor){
  if(row<0)throw new Error("Product not found in this inventory.");const p=rows[row-1];if(bool_(p[9]))throw new Error("Archived products cannot receive movements.");
  const before=int_(p[7],0,"Current stock"),after=before+(type==="IN"?qty:-qty);if(after<0)throw new Error("Insufficient stock. Available: "+before+".");
  const min=int_(p[6],0,"Minimum stock"),wasLow=min>0&&before<=min,isLow=min>0&&after<=min,alert=!wasLow&&isLow&&!bool_(p[10])?{name:String(p[2]),stock:after,minimum:min}:null;
- sheet_("Movements").appendRow([tenant,Utilities.getUuid(),String(d.requestId),type,String(p[1]),String(p[2]),qty,before,after,text_(d.note,200,false),actor.email,new Date().toISOString()]);
+ const reason=String(d.reason||"");
+ const allowed=type==="OUT"?["SALE","INTERNAL_USE","DAMAGE","OTHER"]:["PURCHASE","CUSTOMER_RETURN","TRANSFER","OTHER"];
+ if(!allowed.includes(reason))throw new Error("Select a valid movement reason.");
+ sheet_("Movements").appendRow([tenant,Utilities.getUuid(),String(d.requestId),type,String(p[1]),String(p[2]),qty,before,after,text_(d.note,200,false),reason,actor.email,new Date().toISOString()]);
  sh.getRange(row,8).setValue(after);
  if(min===0||!isLow)sh.getRange(row,11).setValue(false);else if(alert)sh.getRange(row,11).setValue(true);
  return{stockBefore:before,stockAfter:after,alert};
@@ -112,9 +115,9 @@ function createMovement_(tenant,d,actor){
 function archive_(tenant,name,id){
  const sh=sheet_(name),rows=sh.getDataRange().getValues();for(let i=1;i<rows.length;i++)if(rows[i][0]===tenant&&rows[i][1]===String(id)){sh.getRange(i+1,name==="Products"?10:7).setValue(true);return{id:String(id)};}throw new Error("Record not found in this inventory.");
 }
-function recent_(tenant){return tenantRows_("Movements",tenant).slice(-100).reverse().map(r=>({date:String(r[11]),type:String(r[3]),productName:String(r[5]),quantity:Number(r[6]),user:String(r[10])}));}
+function recent_(tenant){return tenantRows_("Movements",tenant).slice(-100).reverse().map(r=>({date:String(r[12]),type:String(r[3]),productName:String(r[5]),quantity:Number(r[6]),reason:String(r[10]),user:String(r[11])}));}
 function topProducts_(tenant){
- const sums={};tenantRows_("Movements",tenant).forEach(r=>{if(r[3]==="OUT"){const id=String(r[4]);if(!sums[id])sums[id]={id,name:String(r[5]),sold:0};sums[id].sold+=Number(r[6]||0);}});
+ const sums={};tenantRows_("Movements",tenant).forEach(r=>{if(r[3]==="OUT"&&r[10]==="SALE"){}const id=String(r[4]);if(!sums[id])sums[id]={id,name:String(r[5]),sold:0};sums[id].sold+=Number(r[6]||0);}});
  const report=Object.keys(sums).map(k=>sums[k]).sort((a,b)=>b.sold-a.sold),sh=sheet_("Reports"),rows=sh.getDataRange().getValues();
  for(let i=rows.length;i>=2;i--)if(rows[i-1][0]===tenant)sh.deleteRow(i);
  if(report.length)sh.getRange(sh.getLastRow()+1,1,report.length,5).setValues(report.map(r=>[tenant,new Date().toISOString(),r.id,r.name,r.sold]));return report;
