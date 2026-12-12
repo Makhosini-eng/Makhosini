@@ -93,5 +93,11 @@ Run these only after the staging database ID, Access audience, Apps Script URL a
 4. Deploy the staging Worker with: npx wrangler deploy.
 5. Verify Access login, membership denial, role boundaries and inventory acceptance tests before entering real stock.
 
-## Deployment status
-Source files are committed to the development branch only. No Cloudflare Worker deployment, D1 binding/migration execution, Apps Script deployment or production change is performed by these source commits.
+## Verification and deployment status
+
+- **Implemented in source:** mobile-first PWA shell, product/supplier screens, stock movement workflow, sale classification, reports, camera scanning with manual fallback, Cloudflare Access JWT verification, D1 membership/role checks, second-factor inventory password, five-attempt/15-minute lockout, HttpOnly sessions, HMAC-signed Apps Script requests, tenant-scoped Sheets access, write locking, idempotency journal, audit records and low-stock email handling.
+- **Test suite authored:** static source-contract tests are in tests/security.test.mjs. They have not yet been executed.
+- **Not yet verified:** JavaScript syntax/build, Cloudflare JWT against the actual Access application, D1 migration execution, Google Apps Script authorization/deployment, HMAC round-trip, spreadsheet formula behavior, concurrent stock movements, real email delivery, camera permissions and Android PWA installation.
+- **Not deployed:** no Worker has been deployed, no D1 database has been bound or migrated, no Apps Script web app has been published, and no production resources or records have been changed.
+
+Source files are committed to the development branch only. Treat this as a development build, not a production-ready release.
