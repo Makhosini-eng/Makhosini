@@ -18,26 +18,87 @@ const SHEETS={
 const LOCK_MS=20000,MAX_AGE=300;
 
 /** Create and validate all required spreadsheet tabs. */
+function onOpen(){
+ SpreadsheetApp.getUi().createMenu("Inventory Admin")
+  .addItem("Initialize staging inventory","setupInventory")
+  .addItem("Reset inventory password","resetInventoryPassword")
+  .addItem("Authorize low-stock email alerts","authorizeEmailAlerts")
+  .addToUi();
+}
+/** Create and validate the staging tabs, then open a masked setup dialog. */
 function setupInventory(){
- const ss=SpreadsheetApp.getActiveSpreadsheet();if(!ss)throw new Error("Bind this script to the inventory spreadsheet first.");
+ const ss=SpreadsheetApp.getActiveSpreadsheet();
+ if(!ss)throw new Error("Bind this script to the inventory spreadsheet first.");
  Object.keys(SHEETS).forEach(name=>{
   let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);
   const headers=SHEETS[name];
   if(sh.getLastRow()===0)sh.getRange(1,1,1,headers.length).setValues([headers]);
-  else{const current=sh.getRange(1,1,1,headers.length).getDisplayValues()[0];headers.forEach((h,i)=>{if(current[i]!==h)throw new Error("Header mismatch in "+name+" column "+(i+1)+". No data was overwritten.");});}
-  sh.setFrozenRows(1);sh.getRange(1,1,sh.getMaxRows(),headers.length).setNumberFormat("@");
+  else{
+   const current=sh.getRange(1,1,1,headers.length).getDisplayValues()[0];
+   headers.forEach((h,i)=>{if(current[i]!==h)throw new Error("Header mismatch in "+name+" column "+(i+1)+". No data was overwritten.");});
+  }
+  sh.setFrozenRows(1);
+  sh.getRange(1,1,Math.max(sh.getLastRow(),1),headers.length).setNumberFormat("@");
  });
- if(!config_().TENANT_ID){const tenant=Browser.inputBox("Tenant ID","Enter the exact tenant ID provisioned in Cloudflare D1.",Browser.Buttons.OK_CANCEL);if(!tenant||tenant==="cancel")throw new Error("Setup cancelled.");setConfig_("TENANT_ID",tenant.trim());}
- if(!config_().ACCESS_SALT||!config_().ACCESS_HASH){const password=Browser.inputBox("Inventory access password","Create a strong inventory passphrase (minimum 12 characters). Only a salted, iterated hash will be stored.",Browser.Buttons.OK_CANCEL);if(!password||password==="cancel"||password.length<12)throw new Error("Inventory password must contain at least 12 characters. Run setupInventory() again.");const salt=Utilities.getUuid()+Utilities.getUuid();setConfig_("ACCESS_SALT",salt);setConfig_("ACCESS_HASH",hashPassword_(password,salt));}
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(config_().ALERT_EMAIL||"")){const email=Browser.inputBox("Alert email","Enter a valid inventory manager email address.",Browser.Buttons.OK_CANCEL);if(!email||email==="cancel"||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))throw new Error("A valid alert email address is required.");setConfig_("ALERT_EMAIL",email.trim());}
- return "Inventory sheets are ready. Set INVENTORY_HMAC_SECRET in Script Properties before deployment.";
+ const html=HtmlService.createHtmlOutput(`
+  <html><head><base target="_top"><style>
+  body{font:14px Arial,sans-serif;padding:18px;color:#202124}label{display:block;margin:14px 0 5px}
+  input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #bbb;border-radius:6px}
+  button{margin-top:18px;padding:10px 16px;border:0;border-radius:6px;background:#1a73e8;color:white}
+  #status{margin-top:12px;white-space:pre-wrap}
+  </style></head><body>
+  <h3>GREEN LINK TECH — staging setup</h3>
+  <p>These settings apply only to this staging spreadsheet.</p>
+  <form id="f">
+   <label>Cloudflare D1 tenant ID</label><input name="tenantId" required value="dfbc9c87-0430-443f-93d8-0a3fffc20a30">
+   <label>Inventory passphrase (minimum 12 characters)</label><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+   <label>Low-stock alert email</label><input name="alertEmail" type="email" value="makhosinirichard4@gmail.com" required>
+   <button id="submit" type="submit">Save staging configuration</button>
+  </form><div id="status" role="status"></div>
+  <script>
+   document.getElementById("f").addEventListener("submit",function(e){
+    e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());
+    document.getElementById("submit").disabled=true;document.getElementById("status").textContent="Saving...";
+    google.script.run.withSuccessHandler(function(m){document.getElementById("status").textContent=m;document.getElementById("f").reset();})
+     .withFailureHandler(function(err){document.getElementById("status").textContent=err.message;document.getElementById("submit").disabled=false;})
+     .saveInitialConfig(d);
+   });
+  </script></body></html>`).setWidth(460).setHeight(500);
+ SpreadsheetApp.getUi().showModalDialog(html,"Secure inventory setup");
+ return "Staging tabs initialized. Complete the secure setup dialog.";
 }
-function resetInventoryPassword(){
- const password=Browser.inputBox("Reset inventory password","Enter a new strong passphrase (minimum 12 characters).",Browser.Buttons.OK_CANCEL);
- if(!password||password==="cancel"||password.length<12)throw new Error("Inventory password must contain at least 12 characters.");
+/** Store the owner-entered passphrase as a salted PBKDF2-style HMAC hash. */
+function saveInitialConfig(data){
+ const tenant=String(data&&data.tenantId||"").trim(),password=String(data&&data.password||""),email=String(data&&data.alertEmail||"").trim();
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenant))throw new Error("Enter the valid staging tenant UUID.");
+ if(password.length<12||password.length>256)throw new Error("Passphrase must be between 12 and 256 characters.");
+ if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email))throw new Error("Enter a valid alert email.");
+ const cfg=config_();
+ if(cfg.TENANT_ID&&cfg.TENANT_ID!==tenant)throw new Error("A different tenant ID is already configured. No settings were changed.");
+ if(cfg.ACCESS_HASH||cfg.ACCESS_SALT)throw new Error("An inventory password is already configured. Use the secure password reset action.");
+ if(!cfg.TENANT_ID)setConfig_("TENANT_ID",tenant);
  const salt=Utilities.getUuid()+Utilities.getUuid();
  setConfig_("ACCESS_SALT",salt);setConfig_("ACCESS_HASH",hashPassword_(password,salt));
- return "Inventory password updated. Revoke existing app sessions in the staging D1 database to force all users to unlock again.";
+ if(!cfg.ALERT_EMAIL)setConfig_("ALERT_EMAIL",email);
+ return "Staging configuration saved. The passphrase was hashed; it was not stored in plain text.";
+}
+function resetInventoryPassword(){
+ const html=HtmlService.createHtmlOutput(`
+  <html><head><base target="_top"><style>body{font:14px Arial;padding:18px}input{box-sizing:border-box;width:100%;padding:10px}button{margin-top:16px;padding:10px 16px}</style></head>
+  <body><h3>Reset inventory passphrase</h3><form id="f">
+  <label>New passphrase (minimum 12 characters)</label><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+  <button id="b">Save new passphrase</button></form><p id="s"></p>
+  <script>document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());document.getElementById("b").disabled=true;
+  google.script.run.withSuccessHandler(m=>{document.getElementById("s").textContent=m;e.target.reset();})
+  .withFailureHandler(x=>{document.getElementById("s").textContent=x.message;document.getElementById("b").disabled=false;}).saveResetPassword(d);});</script></body></html>`).setWidth(420).setHeight(260);
+ SpreadsheetApp.getUi().showModalDialog(html,"Reset inventory passphrase");
+}
+function saveResetPassword(data){
+ const password=String(data&&data.password||"");
+ if(password.length<12||password.length>256)throw new Error("Passphrase must be between 12 and 256 characters.");
+ const salt=Utilities.getUuid()+Utilities.getUuid();
+ setConfig_("ACCESS_SALT",salt);setConfig_("ACCESS_HASH",hashPassword_(password,salt));
+ return "Inventory passphrase updated. Existing staging app sessions must be revoked separately if this is a live staging environment.";
 }
 function doGet(){return ContentService.createTextOutput("Private Inventory backend. Signed POST requests only.");}
 function doPost(e){
