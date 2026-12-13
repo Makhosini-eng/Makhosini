@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "capital-king-service-desk-stage-v2",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "single-page-application" },
+  "d1_databases": [{ "binding": "DB", "database_name": "capital-king-service-desk-stage-v2-db", "database_id": "SET_AFTER_STAGING_DATABASE_CREATION", "migrations_dir": "migrations" }],
+  "vars": { "ACCESS_TEAM_DOMAIN": "SET_TO_CLOUDFLARE_ACCESS_TEAM_DOMAIN", "ACCESS_AUD": "SET_TO_ACCESS_APPLICATION_AUDIENCE_TAG" }
+}
