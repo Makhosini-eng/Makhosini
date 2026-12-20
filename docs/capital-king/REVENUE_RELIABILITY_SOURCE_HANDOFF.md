@@ -55,3 +55,8 @@ The inspected `capital-king/world-engine-prototype-2026-12` branch is a document
 ## Handoff status
 
 No code has been imported from this branch by this note. No production service has been changed. The primary architecture and acceptance criteria are maintained in `capital-king-dev/docs/economic-development/DUAL_ACCOUNT_REVENUE_RELIABILITY.md`.
+
+
+## Cross-account economic asset work — 2026-12-21
+
+The primary development account has opened a separate draft pull request for an evidence-gated product asset factory: https://github.com/capitalempire41-del/capital-king-dev/pull/23. The implementation is isolated in `capital-king-dev` and is not copied into this legacy repository. This repository remains the source-preservation boundary; any future reuse requires an explicit source manifest, licence review, commit provenance and reviewed pull request.
