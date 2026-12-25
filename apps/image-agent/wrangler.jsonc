@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "capital-king-image-agent-staging",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-25",
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
