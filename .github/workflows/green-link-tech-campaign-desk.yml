@@ -1,0 +1,39 @@
+name: GREEN LINK TECH Campaign Desk
+
+on:
+  pull_request:
+    paths:
+      - 'green-link-tech-ads-manager/**'
+      - '.github/workflows/green-link-tech-campaign-desk.yml'
+  push:
+    branches:
+      - feat/green-link-tech-ads-manager-mvp
+    paths:
+      - 'green-link-tech-ads-manager/**'
+      - '.github/workflows/green-link-tech-campaign-desk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: green-link-tech-ads-manager
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: green-link-tech-ads-manager/package-lock.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npm run test:e2e
