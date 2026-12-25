@@ -79,7 +79,12 @@ test('mobile layout does not create page-level horizontal overflow', async ({ pa
   test.skip(!isMobile, 'Mobile viewport only');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
-    content: document.documentElement.scrollWidth
+    content: document.documentElement.scrollWidth,
+    offenders: [...document.querySelectorAll('body *')]
+      .map(el => ({tag: el.tagName, id: el.id, className: typeof el.className === 'string' ? el.className : '', right: Math.round(el.getBoundingClientRect().right), width: Math.round(el.getBoundingClientRect().width)}))
+      .filter(el => el.right > document.documentElement.clientWidth + 1 && el.width > 0)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 12)
   }));
-  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.content, JSON.stringify(dimensions.offenders)).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
