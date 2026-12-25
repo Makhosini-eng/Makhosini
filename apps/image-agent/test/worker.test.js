@@ -14,3 +14,11 @@ test("unknown API path returns 404 with valid token",async()=>{const r=await wor
 test("generation rejects malformed JSON",async()=>{const r=await worker.fetch(new Request("https://x/api/generate",{method:"POST",headers:{Authorization:"Bearer "+token},body:"{"}),env());assert.equal(r.status,400);});
 test("generation rejects empty and overlong prompts",async()=>{for(const prompt of ["","x".repeat(1801)]){const r=await worker.fetch(new Request("https://x/api/generate",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({prompt})}),env());assert.equal(r.status,400);}});
 test("generation rejects unsupported styles and dimensions",async()=>{for(const body of [{prompt:"valid prompt",style:"unknown"},{prompt:"valid prompt",width:777}]){const r=await worker.fetch(new Request("https://x/api/generate",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)}),env());assert.equal(r.status,400);}});
+
+test("valid generation invokes one model call and stores the image",async()=>{
+ const e=env();let calls=0,stored=false;
+ e.AI.run=async()=>{calls++;return new Uint8Array(2048)};
+ e.ASSETS.put=async()=>{stored=true};
+ const r=await worker.fetch(new Request("https://x/api/generate",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({prompt:"A studio product photograph",style:"product",model:"quality",width:512,height:512})}),e);
+ assert.equal(r.status,200);const d=await r.json();assert.ok(d.id);assert.equal(d.status,"completed");assert.equal(calls,1);assert.equal(stored,true);
+});
