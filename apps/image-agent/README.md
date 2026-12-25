@@ -1,24 +1,36 @@
 # CAPITAL KING Image Agent v1
 
-Status: scaffolded on isolated feature branch; not deployed. No paid inference has been triggered.
+**Deployment:** isolated Cloudflare staging Worker. **Production:** not deployed.
 
-## v1
-- Authenticated POST /v1/images endpoint.
-- GET /health and CORS preflight.
-- Cloudflare Workers AI FLUX.1 schnell default adapter.
-- Deterministic prompt quality layer, bounded parameters and no automatic retries.
-- API token is a Worker secret; never commit it.
+## User interface
+The Worker serves a lightweight Image Studio at `/`. The user enters a private API token, writes a brief, chooses a visual style, model and image dimensions, then generates and downloads the result.
 
-## Roadmap
-1. D1 job ledger with tenant, request hash, provider/model, status, latency and usage metadata.
-2. Private R2 storage with tenant-scoped object keys and authorized retrieval.
-3. Agents SDK coordinator for conversational revisions, brand memory, durable jobs and approval gates.
-4. Provider adapters behind model allowlists and cost preflight.
-5. QA: image decode/dimensions, brief checklist, safety checks, duplicate detection and human review.
-6. UI: prompt builder, reference uploads, gallery, revisions, export presets and audit history.
+## Models
+- **Quality:** `@cf/black-forest-labs/flux-2-klein-4b` — supports width/height, seed and up to four image references at the model API level. The current UI exposes text-to-image only.
+- **Draft:** `@cf/black-forest-labs/flux-1-schnell` — lower-cost text-to-image. Model-specific controls are intentionally limited.
 
-## Guardrails
-No anonymous access, provider credentials in browser, hidden retries, automatic paid fallback, production deployment, or public exposure before rate limiting and cost accounting. Reference uploads require MIME/size validation before image-to-image is enabled.
+The Worker uses a deterministic prompt-enhancement layer, bounded dimensions, a single generation attempt, private R2 storage and a D1 job ledger.
 
-## Known limitations
-Aspect ratio is currently a prompt instruction only. No reference editing, persistent storage, gallery, automated visual QA, usage ledger or deployment is included yet.
+## Infrastructure
+- Worker: `capital-king-image-agent-staging`
+- D1: `capital-king-image-agent-staging-db`
+- R2: `capital-king-image-agent-staging-assets`
+- Secret: `API_TOKEN` (never committed to Git)
+- Workers AI binding: `AI`
+
+## Security
+All `/api/*` routes require a 256-bit bearer token. The UI itself is public on the workers.dev hostname, but generation, job history and image retrieval are token-protected. Do not share the token. Rotate it if exposed. No provider credentials are sent to the browser. No automatic retry or fallback model is enabled.
+
+## Quality and cost
+Cloudflare's official pricing currently lists FLUX.2 Klein 4B at $0.001146 per first megapixel and $0.001146 per subsequent MP. Workers AI has a 10,000-neuron daily free allocation; usage beyond the free allocation on Workers Paid is charged at $0.011 per 1,000 neurons. Verify current account plan and usage before sustained generation. A generated image is not automatically judged to meet its brief; human review is still required.
+
+## Current limitations
+- No automated visual quality or safety scoring.
+- No reference-image upload in the UI yet.
+- No multi-tenant identity system, rate-limit/quota enforcement or public-user onboarding.
+- No content moderation service.
+- No image-edit/revision workflow in the UI.
+- Browser-level live verification remains outstanding if Cloudflare login is required to reach the workers.dev hostname.
+
+## Local checks
+Run `node --check apps/image-agent/src/index.js` and `node --test apps/image-agent/test/*.test.js`.
