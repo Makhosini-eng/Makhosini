@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Preview World Engine (local only)",
+      "type": "shell",
+      "command": "python",
+      "args": ["-m", "http.server", "4173"],
+      "options": { "cwd": "${workspaceFolder}/world-engine" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Preview Service Desk (local only)",
+      "type": "shell",
+      "command": "python",
+      "args": ["-m", "http.server", "4174"],
+      "options": { "cwd": "${workspaceFolder}/app" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}
