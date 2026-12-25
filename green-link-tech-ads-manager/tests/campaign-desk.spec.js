@@ -1,0 +1,83 @@
+const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/green-link-tech-ads-manager/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+});
+
+test('creates campaigns and leads and preserves them after reload', async ({ page }) => {
+  await page.getByRole('button', { name: /new campaign/i }).first().click();
+  await page.getByLabel('Campaign name').fill('Asset register pilot');
+  await page.getByRole('button', { name: 'Save campaign' }).click();
+  await expect(page.getByText('Asset register pilot')).toBeVisible();
+
+  await page.getByRole('button', { name: /add lead/i }).first().click();
+  await page.getByLabel('Contact / organisation').fill('Example Business');
+  await page.getByLabel('Service interest').fill('QR asset register');
+  await page.getByRole('button', { name: 'Save lead' }).click();
+  await expect(page.getByText('Example Business')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText('Asset register pilot')).toBeVisible();
+  await page.getByText('Leads', { exact: true }).first().click();
+  await expect(page.getByText('Example Business')).toBeVisible();
+});
+
+test('search and stage filters narrow the lead list', async ({ page }) => {
+  await page.getByRole('button', { name: /add lead/i }).first().click();
+  await page.getByLabel('Contact / organisation').fill('Alpha Office');
+  await page.getByLabel('Pipeline stage').selectOption('Qualified');
+  await page.getByRole('button', { name: 'Save lead' }).click();
+
+  await page.getByRole('button', { name: 'Leads', exact: true }).click();
+  await page.locator('#leadFilter').selectOption('Qualified');
+  await expect(page.getByText('Alpha Office')).toBeVisible();
+  await page.locator('#leadSearch').fill('no match');
+  await expect(page.getByText('Alpha Office')).toHaveCount(0);
+});
+
+test('renders user-supplied text as text, not executable markup', async ({ page }) => {
+  await page.getByRole('button', { name: /add lead/i }).first().click();
+  await page.getByLabel('Contact / organisation').fill('<img src=x onerror=alert(1)>');
+  await page.getByRole('button', { name: 'Save lead' }).click();
+  await expect(page.locator('#recentLeads img')).toHaveCount(0);
+  await expect(page.locator('#recentLeads')).toContainText('<img src=x onerror=alert(1)>');
+});
+
+test('CSV export neutralises spreadsheet formula prefixes', async ({ page }) => {
+  await page.getByRole('button', { name: /add lead/i }).first().click();
+  await page.getByLabel('Contact / organisation').fill('=1+1');
+  await page.getByRole('button', { name: 'Save lead' }).click();
+
+  await page.getByRole('button', { name: 'Reports & data' }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download leads CSV' }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  const fs = require('node:fs/promises');
+  const csv = await fs.readFile(path, 'utf8');
+  expect(csv).toContain('"\'=1+1"');
+});
+
+test('JSON backup uses an application/json blob', async ({ page }) => {
+  await page.evaluate(() => {
+    const original = URL.createObjectURL.bind(URL);
+    window.__blobTypes = [];
+    URL.createObjectURL = blob => {
+      window.__blobTypes.push(blob.type);
+      return original(blob);
+    };
+  });
+  await page.getByRole('button', { name: 'Export data' }).click();
+  await expect.poll(() => page.evaluate(() => window.__blobTypes)).toContain('application/json;charset=utf-8');
+});
+
+test('mobile layout does not create page-level horizontal overflow', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Mobile viewport only');
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
