@@ -10,18 +10,20 @@ test('creates campaigns and leads and preserves them after reload', async ({ pag
   await page.getByRole('button', { name: /new campaign/i }).first().click();
   await page.getByLabel('Campaign name').fill('Asset register pilot');
   await page.getByRole('button', { name: 'Save campaign' }).click();
-  await expect(page.getByText('Asset register pilot')).toBeVisible();
+  await page.getByRole('button', { name: /Campaigns/ }).click();
+  await expect(page.locator('#campaignTable').getByText('Asset register pilot')).toBeVisible();
 
   await page.getByRole('button', { name: /add lead/i }).first().click();
   await page.getByLabel('Contact / organisation').fill('Example Business');
   await page.getByLabel('Service interest').fill('QR asset register');
   await page.getByRole('button', { name: 'Save lead' }).click();
-  await expect(page.getByText('Example Business')).toBeVisible();
+  await expect(page.locator('#recentLeads').getByText('Example Business')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText('Asset register pilot')).toBeVisible();
+  await page.getByRole('button', { name: /Campaigns/ }).click();
+  await expect(page.locator('#campaignTable').getByText('Asset register pilot')).toBeVisible();
   await page.getByRole('button', { name: /Leads/ }).click();
-  await expect(page.getByText('Example Business')).toBeVisible();
+  await expect(page.locator('#leadTable').getByText('Example Business')).toBeVisible();
 });
 
 test('search and stage filters narrow the lead list', async ({ page }) => {
@@ -32,9 +34,9 @@ test('search and stage filters narrow the lead list', async ({ page }) => {
 
   await page.getByRole('button', { name: /Leads/ }).click();
   await page.locator('#leadFilter').selectOption('Qualified');
-  await expect(page.getByText('Alpha Office')).toBeVisible();
+  await expect(page.locator('#leadTable').getByText('Alpha Office')).toBeVisible();
   await page.locator('#leadSearch').fill('no match');
-  await expect(page.getByText('Alpha Office')).toHaveCount(0);
+  await expect(page.locator('#leadTable').getByText('Alpha Office')).toHaveCount(0);
 });
 
 test('renders user-supplied text as text, not executable markup', async ({ page }) => {
