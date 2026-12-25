@@ -1,0 +1,11 @@
+# Image Agent staging acceptance
+- Health and UI routes return expected content.
+- Missing/wrong bearer tokens return 401.
+- Malformed JSON, blank/overlong prompts, invalid styles and unsupported dimensions return 400.
+- FLUX.2 Klein 4B uses multipart FormData per Cloudflare's official binding example.
+- FLUX.1 Schnell uses prompt and fixed four steps.
+- Output bytes are bounded and stored in private R2.
+- D1 records successful and failed jobs with latency.
+- Image retrieval requires authentication and a completed D1 job.
+- No automatic retries or model fallback.
+- Before public exposure: rate limiting, per-user quotas, Access/JWT authentication, image moderation/quality evaluation and deletion/retention controls.

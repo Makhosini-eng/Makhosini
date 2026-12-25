@@ -1,0 +1,26 @@
+name: Image Agent CI
+on:
+  pull_request:
+    paths:
+      - "apps/image-agent/**"
+      - ".github/workflows/image-agent-ci.yml"
+  push:
+    branches:
+      - feat/capital-king-image-agent-v1
+    paths:
+      - "apps/image-agent/**"
+      - ".github/workflows/image-agent-ci.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check
+        run: node --check apps/image-agent/src/index.js
+      - name: Unit tests
+        run: node --test apps/image-agent/test/*.test.js
