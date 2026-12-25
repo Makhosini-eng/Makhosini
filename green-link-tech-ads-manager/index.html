@@ -67,8 +67,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY='glt_campaign_desk_v1';
 let db=load();
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{campaigns:[],leads:[]}}catch{return{campaigns:[],leads:[]}}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function load(){try{const value=JSON.parse(localStorage.getItem(KEY)||'{}');return{campaigns:Array.isArray(value.campaigns)?value.campaigns.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[],leads:Array.isArray(value.leads)?value.leads.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[]}}catch{return{campaigns:[],leads:[]}}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));render()}catch(error){alert('The browser could not save this change. Export your data and check available storage.');console.error('Campaign Desk persistence failed',error)}}
 function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(v){return 'R'+Number(v||0).toLocaleString('en-ZA',{minimumFractionDigits:0,maximumFractionDigits:2})}
@@ -95,9 +95,9 @@ $('#leadForm').addEventListener('submit',e=>{e.preventDefault();let idv=$('#lead
 document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.editCampaign)openCampaign(db.campaigns.find(x=>x.id===t.dataset.editCampaign));if(t.dataset.delCampaign&&confirm('Delete this campaign record?')){db.campaigns=db.campaigns.filter(x=>x.id!==t.dataset.delCampaign);persist()}if(t.dataset.editLead)openLead(db.leads.find(x=>x.id===t.dataset.editLead));if(t.dataset.delLead&&confirm('Delete this lead record?')){db.leads=db.leads.filter(x=>x.id!==t.dataset.delLead);persist()}});
 $('#addCampaign').onclick=$('#quickCampaign').onclick=()=>openCampaign();$('#addLead').onclick=$('#quickLead').onclick=()=>openLead();
 $('#campaignSearch').oninput=renderCampaigns;$('#campaignFilter').onchange=renderCampaigns;$('#leadSearch').oninput=renderLeads;$('#leadFilter').onchange=renderLeads;
-function csv(rows){if(!rows.length)return '';let cols=[...new Set(rows.flatMap(o=>Object.keys(o)))];return [cols.join(','),...rows.map(o=>cols.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n')}
-function download(name,data){let blob=new Blob([data],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
-function exportAll(){download('green-link-tech-campaign-data.json',JSON.stringify(db,null,2))}
+function csv(rows){if(!rows.length)return '';let cols=[...new Set(rows.flatMap(o=>Object.keys(o)))];const cell=value=>{let text=String(value??'');if(/^[\\s]*[=+\\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"'};return [cols.map(cell).join(','),...rows.map(o=>cols.map(k=>cell(o[k])).join(','))].join('\\r\\n')}
+function download(name,data,mime='text/csv;charset=utf-8'){let blob=new Blob([data],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportAll(){download('green-link-tech-campaign-data.json',JSON.stringify(db,null,2),'application/json;charset=utf-8')}
 $('#exportAll').onclick=$('#exportAll2').onclick=$('#settingsExport').onclick=exportAll;$('#exportReport').onclick=()=>download('green-link-tech-leads.csv',csv(db.leads));
 $('#clearData').onclick=()=>{if(confirm('This permanently clears campaign and lead records stored in this browser. Export first if needed. Continue?')){db={campaigns:[],leads:[]};persist();$('#settingsMessage').innerHTML='<div class="success">Local records cleared.</div>'}};
 render();nav('overview');
