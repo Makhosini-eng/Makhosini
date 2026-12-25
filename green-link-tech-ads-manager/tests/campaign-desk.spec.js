@@ -20,7 +20,7 @@ test('creates campaigns and leads and preserves them after reload', async ({ pag
 
   await page.reload();
   await expect(page.getByText('Asset register pilot')).toBeVisible();
-  await page.getByText('Leads', { exact: true }).first().click();
+  await page.getByRole('button', { name: /Leads/ }).click();
   await expect(page.getByText('Example Business')).toBeVisible();
 });
 
@@ -30,7 +30,7 @@ test('search and stage filters narrow the lead list', async ({ page }) => {
   await page.getByLabel('Pipeline stage').selectOption('Qualified');
   await page.getByRole('button', { name: 'Save lead' }).click();
 
-  await page.getByRole('button', { name: 'Leads', exact: true }).click();
+  await page.getByRole('button', { name: /Leads/ }).click();
   await page.locator('#leadFilter').selectOption('Qualified');
   await expect(page.getByText('Alpha Office')).toBeVisible();
   await page.locator('#leadSearch').fill('no match');
@@ -50,7 +50,7 @@ test('CSV export neutralises spreadsheet formula prefixes', async ({ page }) => 
   await page.getByLabel('Contact / organisation').fill('=1+1');
   await page.getByRole('button', { name: 'Save lead' }).click();
 
-  await page.getByRole('button', { name: 'Reports & data' }).click();
+  await page.getByRole('button', { name: /Reports & data/ }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download leads CSV' }).click();
   const download = await downloadPromise;
