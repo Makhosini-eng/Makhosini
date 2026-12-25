@@ -1,0 +1,12 @@
+{
+  "name": "green-link-tech-campaign-desk",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0"
+  }
+}
