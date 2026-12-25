@@ -1,72 +1,14 @@
-export interface Env {
-  AI: { run(model: string, input: { prompt: string; steps?: number; seed?: number }): Promise<{ image: string }> };
-  API_TOKEN: string;
-  ALLOWED_ORIGIN?: string;
-}
-
-type ImageRequest = { prompt?: unknown; style?: unknown; aspectRatio?: unknown; seed?: unknown; steps?: unknown };
-const MODEL = "@cf/black-forest-labs/flux-1-schnell";
-const MAX_PROMPT_LENGTH = 1800;
-const STYLES: Record<string, string> = {
-  photorealistic: "Photorealistic, physically plausible materials, accurate details, natural light and professional composition.",
-  editorial: "Premium editorial art direction, deliberate composition, refined typography-safe negative space and visual hierarchy.",
-  product: "Premium commercial product photography, controlled studio lighting, realistic materials and precise product focus.",
-  cinematic: "Cinematic art direction, intentional framing, atmospheric depth, motivated lighting and controlled contrast.",
-  illustration: "High-quality contemporary illustration, clear silhouette, coherent visual language and balanced composition."
-};
-const RATIOS = new Set(["1:1", "4:3", "3:4", "16:9", "9:16"]);
-
-function json(data: unknown, status = 200, headers: HeadersInit = {}) {
-  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
-}
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-function cors(request: Request, env: Env): HeadersInit {
-  const origin = request.headers.get("Origin");
-  if (!origin || !env.ALLOWED_ORIGIN || origin !== env.ALLOWED_ORIGIN) return { Vary: "Origin" };
-  return { "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN, "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
-}
-function buildPrompt(input: ImageRequest): { prompt: string; ratio: string } {
-  if (typeof input.prompt !== "string" || !input.prompt.trim()) throw new Error("A non-empty prompt is required.");
-  const raw = input.prompt.trim();
-  if (raw.length > MAX_PROMPT_LENGTH) throw new Error("Prompt must be 1,800 characters or fewer.");
-  const style = typeof input.style === "string" ? input.style : "photorealistic";
-  if (!(style in STYLES)) throw new Error("Unsupported style preset.");
-  const ratio = typeof input.aspectRatio === "string" ? input.aspectRatio : "1:1";
-  if (!RATIOS.has(ratio)) throw new Error("Unsupported aspect ratio.");
-  return { ratio, prompt: [raw, STYLES[style], "Compose for a " + ratio + " aspect ratio with safe margins.", "Avoid unintended text, watermarks, malformed anatomy, duplicated objects, clutter and inconsistent shadows."].join("\n\n") };
-}
-
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const headers = cors(request, env);
-    const url = new URL(request.url);
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    if (request.method === "GET" && url.pathname === "/health") return json({ service: "capital-king-image-agent", status: "ready", deployment: "unverified", model: MODEL }, 200, headers);
-    if (request.method !== "POST" || url.pathname !== "/v1/images") return json({ error: "Not found" }, 404, headers);
-    const auth = request.headers.get("Authorization") || "";
-    const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-    if (!env.API_TOKEN || !safeEqual(token, env.API_TOKEN)) return json({ error: "Unauthorized" }, 401, headers);
-    const length = Number(request.headers.get("Content-Length") || "0");
-    if (length > 16384) return json({ error: "Request body too large" }, 413, headers);
-    let body: ImageRequest;
-    try { body = await request.json() as ImageRequest; } catch { return json({ error: "Invalid JSON body" }, 400, headers); }
-    let built: { prompt: string; ratio: string };
-    try { built = buildPrompt(body); } catch (error) { return json({ error: error instanceof Error ? error.message : "Invalid request" }, 400, headers); }
-    const steps = body.steps === undefined ? 4 : body.steps;
-    if (!Number.isInteger(steps) || (steps as number) < 1 || (steps as number) > 8) return json({ error: "steps must be an integer from 1 to 8" }, 400, headers);
-    if (body.seed !== undefined && (!Number.isInteger(body.seed) || (body.seed as number) < 0 || (body.seed as number) > 2147483647)) return json({ error: "seed must be a non-negative 32-bit integer" }, 400, headers);
-    try {
-      const started = Date.now();
-      const result = await env.AI.run(MODEL, { prompt: built.prompt, steps: steps as number, ...(body.seed === undefined ? {} : { seed: body.seed as number }) });
-      if (!result || typeof result.image !== "string" || !result.image) return json({ error: "Provider returned no image." }, 502, headers);
-      return json({ status: "completed", provider: "cloudflare-workers-ai", model: MODEL, aspectRatioInstruction: built.ratio, seed: body.seed ?? null, steps, latencyMs: Date.now() - started, image: "data:image/jpeg;charset=utf-8;base64," + result.image, note: "Persistence, visual QA and job history are not yet enabled." }, 200, headers);
-    } catch {
-      return json({ error: "Image generation failed. No automatic retry was attempted." }, 502, headers);
-    }
-  }
-};
+export interface Env{AI:{run(model:string,input:any):Promise<any>};DB:D1Database;ASSETS:R2Bucket;API_TOKEN:string}
+type Style="product"|"photorealistic"|"editorial"|"cinematic"|"illustration"|"minimal";
+const MODELS={quality:"@cf/black-forest-labs/flux-2-klein-4b",draft:"@cf/black-forest-labs/flux-1-schnell"} as const;
+const STYLES:Record<Style,string>={product:"Premium commercial product photography, studio lighting, realistic materials, crisp details.",photorealistic:"Photorealistic, physically plausible materials, natural light, professional composition.",editorial:"Premium editorial art direction, deliberate composition, visual hierarchy, refined negative space.",cinematic:"Cinematic framing, atmospheric depth, motivated lighting, controlled contrast.",illustration:"High-quality contemporary illustration, clear silhouette, coherent visual language.",minimal:"Minimalist art direction, restrained palette, clear focal point, generous negative space."};
+const dims=new Set([512,768,1024,1280,1536]);
+const page=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAPITAL KING Image Studio</title><style>body{margin:0;background:#0c1119;color:#eef2f7;font:16px system-ui}.wrap{max-width:1000px;margin:auto;padding:28px}.gold{color:#e5c574;letter-spacing:.15em;font-weight:800}.panel{background:#151e2b;border:1px solid #344256;border-radius:16px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;border:1px solid #43536b;background:#0c1420;color:white;margin:7px 0 14px}textarea{min-height:150px}button{background:#dfbd69;border:0;padding:13px 20px;border-radius:9px;font-weight:800;cursor:pointer}img{max-width:100%;border-radius:10px}.muted{color:#aab6c6;font-size:13px}@media(max-width:700px){.grid{grid-template-columns:1fr}}</style></head><body><main class="wrap"><div class="gold">CAPITAL KING</div><h1>Image Studio</h1><p class="muted">Staging environment · Private authenticated generation</p><section class="grid"><div class="panel"><label>API token</label><input id="token" type="password" autocomplete="off"><label>Image brief</label><textarea id="prompt" maxlength="1800" placeholder="Describe the image, subject, setting, composition and intended use."></textarea><label>Style</label><select id="style"><option>product</option><option>photorealistic</option><option>editorial</option><option>cinematic</option><option>illustration</option><option>minimal</option></select><label>Model</label><select id="model"><option value="quality">FLUX.2 Klein 4B · Quality</option><option value="draft">FLUX.1 Schnell · Draft</option></select><div class="grid"><div><label>Width</label><select id="w"><option>1024</option><option>512</option><option>768</option><option>1280</option><option>1536</option></select></div><div><label>Height</label><select id="h"><option>1024</option><option>768</option><option>512</option><option>1280</option><option>1536</option></select></div></div><button id="go">Generate</button><p id="status" class="muted"></p></div><div class="panel"><h2>Preview</h2><div id="preview" class="muted">Generated image appears here.</div><a id="download" class="muted"></a></div></section><section class="panel"><h2>Recent jobs</h2><div id="jobs" class="muted">Authenticate to load history.</div></section></main><script>const $=x=>document.getElementById(x);async function jobs(){let r=await fetch('/api/jobs',{headers:{Authorization:'Bearer '+$('token').value}});if(r.ok){let d=await r.json();$('jobs').textContent=d.jobs.map(x=>x.created_at+' · '+x.model+' · '+x.status).join(' | ')||'No jobs yet'}}$('go').onclick=async()=>{let t=$('token').value,p=$('prompt').value;$('go').disabled=true;$('status').textContent='Generating…';try{let r=await fetch('/api/generate',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({prompt:p,style:$('style').value,model:$('model').value,width:+$('w').value,height:+$('h').value})});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');let src='/api/images/'+d.id;$('preview').innerHTML='<img src="'+src+'" alt="Generated image">';$('download').href=src;$('download').textContent='Download image';$('status').textContent='Saved · '+d.model+' · '+d.width+'×'+d.height+' · '+d.latencyMs+'ms';await jobs()}catch(e){$('status').textContent=e.message}finally{$('go').disabled=false}};</script></body></html>`;
+function json(d,s=200){return new Response(JSON.stringify(d),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}})}
+function equal(a:string,b:string){if(a.length!==b.length)return false;let v=0;for(let i=0;i<a.length;i++)v|=a.charCodeAt(i)^b.charCodeAt(i);return v===0}
+async function bytes(r:any):Promise<Uint8Array>{if(r instanceof ReadableStream)return new Uint8Array(await new Response(r).arrayBuffer());if(r instanceof ArrayBuffer)return new Uint8Array(r);if(ArrayBuffer.isView(r))return new Uint8Array(r.buffer,r.byteOffset,r.byteLength);if(r?.image instanceof ArrayBuffer)return new Uint8Array(r.image);if(r?.image&&ArrayBuffer.isView(r.image))return new Uint8Array(r.image.buffer,r.image.byteOffset,r.image.byteLength);if(typeof r?.image==="string"){const x=atob(r.image),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a}throw Error("Unrecognized model output")}
+async function schema(db:D1Database){await db.prepare("CREATE TABLE IF NOT EXISTS image_jobs(id TEXT PRIMARY KEY,prompt TEXT NOT NULL,style TEXT NOT NULL,model TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,status TEXT NOT NULL,object_key TEXT,created_at TEXT NOT NULL,latency_ms INTEGER,error_code TEXT)").run()}
+export default{async fetch(req:Request,env:Env):Promise<Response>{const u=new URL(req.url);if(req.method==="GET"&&u.pathname==="/health")return json({service:"capital-king-image-agent",environment:"staging",status:"ready",models:MODELS});if(req.method==="GET"&&u.pathname==="/")return new Response(page,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});if(!u.pathname.startsWith("/api/"))return json({error:"Not found"},404);const h=req.headers.get("Authorization")||"";if(!env.API_TOKEN||!h.startsWith("Bearer ")||!equal(h.slice(7),env.API_TOKEN))return json({error:"Unauthorized"},401);await schema(env.DB);
+if(req.method==="GET"&&u.pathname==="/api/jobs"){const r=await env.DB.prepare("SELECT id,model,width,height,status,created_at,latency_ms FROM image_jobs ORDER BY created_at DESC LIMIT 30").all();return json({jobs:r.results||[]})}
+if(req.method==="POST"&&u.pathname==="/api/generate"){let b:any;try{b=await req.json()}catch{return json({error:"Invalid JSON"},400)}if(typeof b.prompt!=="string"||!b.prompt.trim()||b.prompt.length>1800)return json({error:"Prompt required; maximum 1,800 characters"},400);const st=(b.style||"product") as Style;if(!(st in STYLES))return json({error:"Unsupported style"},400);const key=b.model==="draft"?"draft":"quality",model=MODELS[key],w=Number(b.width||1024),ht=Number(b.height||1024);if(!dims.has(w)||!dims.has(ht))return json({error:"Unsupported dimensions"},400);const prompt=[b.prompt.trim(),STYLES[st],"Premium quality, coherent perspective, accurate details, intentional lighting, clean edges, no watermark, no accidental text or duplicated subjects."].join("\n\n");const id=crypto.randomUUID(),created=new Date().toISOString(),start=Date.now();try{let out:any;if(key==="quality"){const f=new FormData();f.append("prompt",prompt);f.append("width",String(w));f.append("height",String(ht));const q=new Response(f);out=await env.AI.run(model,{multipart:{body:q.body,contentType:q.headers.get("content-type")}})}else out=await env.AI.run(model,{prompt,steps:4});const data=await bytes(out);if(data.length<1000||data.length>12000000)throw Error("Image payload outside size bounds");const objectKey="staging/"+id+".png";await env.ASSETS.put(objectKey,data,{httpMetadata:{contentType:"image/png",cacheControl:"private, no-store"},customMetadata:{jobId:id,model}});const latency=Date.now()-start;await env.DB.prepare("INSERT INTO image_jobs(id,prompt,style,model,width,height,status,object_key,created_at,latency_ms) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,b.prompt,st,model,w,ht,"completed",objectKey,created,latency).run();return json({id,status:"completed",model,width:w,height:ht,latencyMs:latency})}catch(e){const latency=Date.now()-start;await env.DB.prepare("INSERT INTO image_jobs(id,prompt,style,model,width,height,status,created_at,latency_ms,error_code) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,b.prompt,st,model,w,ht,"failed",created,latency,"GENERATION_OR_STORAGE_FAILED").run();return json({error:"Generation failed; no automatic retry was attempted.",jobId:id},502)}}
+const m=u.pathname.match(/^\/api\/images\/([0-9a-f-]{36})$/i);if(req.method==="GET"&&m){const j=await env.DB.prepare("SELECT object_key FROM image_jobs WHERE id=? AND status='completed'").bind(m[1]).first<any>();if(!j)return json({error:"Image not found"},404);const o=await env.ASSETS.get(j.object_key);if(!o)return json({error:"Image object missing"},404);return new Response(o.body,{headers:{"content-type":"image/png","cache-control":"private, no-store"}})}return json({error:"Not found"},404)}}
