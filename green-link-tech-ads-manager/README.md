@@ -16,6 +16,18 @@ A free-first, browser-local campaign and lead management MVP for GREEN LINK TECH
 
 Open `index.html` directly in a modern browser, or use the VS Code Live Server extension.
 
+## Browser regression tests
+
+Requires Node.js 22+ and npm. From this directory run:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright suite covers campaign and lead CRUD, browser persistence, filters, escaped user content, spreadsheet-formula-safe CSV export, JSON export MIME type, and mobile page overflow. GitHub Actions runs the suite on pull requests and pushes to the development branch. A green CI run is required before calling these browser checks passed.
+
 ## Important limitations
 
 This is a **local prototype**, not a production CRM or advertising platform.
