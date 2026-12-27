@@ -13,7 +13,8 @@ test('creates campaigns and leads and preserves them after reload', async ({ pag
   await page.getByRole('button', { name: /Campaigns/ }).click();
   await expect(page.locator('#campaignTable').getByText('Asset register pilot')).toBeVisible();
 
-  await page.getByRole('button', { name: /add lead/i }).first().click();
+  await page.getByRole('button', { name: /Leads/ }).click();
+  await page.getByRole('button', { name: /add lead/i }).click();
   await page.getByLabel('Contact / organisation').fill('Example Business');
   await page.getByLabel('Service interest').fill('QR asset register');
   await page.getByRole('button', { name: 'Save lead' }).click();
