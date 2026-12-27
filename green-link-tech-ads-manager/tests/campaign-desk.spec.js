@@ -18,7 +18,7 @@ test('creates campaigns and leads and preserves them after reload', async ({ pag
   await page.getByLabel('Contact / organisation').fill('Example Business');
   await page.getByLabel('Service interest').fill('QR asset register');
   await page.getByRole('button', { name: 'Save lead' }).click();
-  await expect(page.locator('#recentLeads').getByText('Example Business')).toBeVisible();
+  await expect(page.locator('#leadTable').getByText('Example Business')).toBeVisible();
 
   await page.reload();
   await page.getByRole('button', { name: /Campaigns/ }).click();
