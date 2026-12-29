@@ -20,7 +20,7 @@ Open `index.html` directly in a modern browser, or use the VS Code Live Server e
 
 Requires Node.js 22+ and npm. From this directory run:
 
-```bash
+```
 npm install
 npx playwright install chromium
 npm run test:e2e
@@ -52,7 +52,7 @@ This is a **local prototype**, not a production CRM or advertising platform.
 ## Project status
 
 - UI and local CRUD: implemented in this branch.
-- Browser-level QA: not yet executed in a real browser.
+- Browser-level QA: GitHub Actions run #21 passed 11 Playwright tests with 1 expected desktop-only skip on 27 December 2026. This verifies the browser-local prototype only.
 - Secure backend / multi-user support: not implemented.
 - Ad platform integrations: not implemented.
 - Deployment / publishing: not performed.
